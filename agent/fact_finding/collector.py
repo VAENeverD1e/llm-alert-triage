@@ -42,6 +42,8 @@ class FactFindingAgent:
         self.include_severity = include_severity
         self.prompt_guard = prompt_guard or PromptGuard()
         self.enrichment_injections: List[str] = []
+        # Host name after enrichment, kept for the agentic investigator.
+        self.last_resolved_host: Optional[str] = None
 
     def process(self, alert: SecurityAlert) -> FactFindingOutput:
         logger.info(f"[Fact-Finding Stage] Gathering facts for alert: {alert.alert_id} (Enrichment: {self.enable_enrichment})")
@@ -76,6 +78,7 @@ class FactFindingAgent:
         else:
             evidence.append("Stage 1 Enrichment disabled (Ablation mode: raw alert only).")
 
+        self.last_resolved_host = host_name
         processes = self._collect_process_names(alert, parent_process)
         network_calls = self._collect_network_connections(alert)
 

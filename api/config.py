@@ -63,6 +63,10 @@ class APISettings:
     elastic_poll_enabled: bool = os.getenv("ELASTIC_POLL_ENABLED", "true").lower() in ("true", "1", "yes")
     elastic_poll_interval: int = int(os.getenv("ELASTIC_POLL_INTERVAL", "30"))
 
+    # Stage 1 mode: "deterministic" (fixed enrichment) or "agentic" (LLM tool-calling loop on top)
+    fact_finding_mode: str = os.getenv("FACT_FINDING_MODE", "deterministic").strip().lower()
+    fact_finding_max_steps: int = int(os.getenv("FACT_FINDING_MAX_STEPS", "5"))
+
     # Discord Notification Settings
     discord_webhook_url: str = os.getenv("DISCORD_WEBHOOK_URL", "")
     discord_dry_run: bool = os.getenv("DISCORD_DRY_RUN", "false").lower() in ("true", "1", "yes")
