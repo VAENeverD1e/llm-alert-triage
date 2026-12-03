@@ -19,6 +19,56 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from agent.orchestrator import TriageOrchestrator
 from evaluation.metrics import MetricsCalculator
+from evaluation.pseudonymized_elastic import PseudonymizedElasticClient
+
+FACT_FINDING_MODES = ("deterministic", "agentic")
+
+# The ablation matrix. Each configuration is stored in its own file
+# (ablation_<config_id>.json) so configurations can be run one at a time,
+# resumed after a crash, and merged into one summary afterwards.
+ABLATION_CONFIGS: List[Dict[str, Any]] = [
+    # The rule heuristic's only label-free signal is the anomalous parent process, which comes
+    # from Stage 1 enrichment; without it the baseline closes every alert (P=R=F1=0).
+    {"config_id": "heuristic_baseline", "label": "Heuristic Baseline (Stage 1 Enrich)",
+     "mode": "heuristic", "enable_enrichment": True, "single_run": True},  # deterministic: 1 run is enough
+    {"config_id": "llm_zero_shot", "label": "LLM Zero-Shot (No RAG, No Enrich)",
+     "mode": "llm_no_rag", "enable_enrichment": False},
+    {"config_id": "llm_enrich_only", "label": "LLM + Stage 1 Enrich",
+     "mode": "llm_no_rag", "enable_enrichment": True},
+    {"config_id": "llm_rag_only", "label": "LLM + RAG Playbooks (No Enrich)",
+     "mode": "llm_rag", "enable_enrichment": False},
+    {"config_id": "full_pipeline", "label": "Full Pipeline (Enrich + RAG)",
+     "mode": "llm_rag", "enable_enrichment": True},
+    {"config_id": "full_pipeline_agentic", "label": "Full Pipeline + Agentic Stage 1",
+     "mode": "llm_rag", "enable_enrichment": True, "fact_finding_mode": "agentic", "optional": True},
+]
+ABLATION_CONFIG_IDS = [c["config_id"] for c in ABLATION_CONFIGS]
+
+# Settings that must match for a run to be resumed or for configurations to share one table.
+_RESUME_KEYS = ("mode", "model_name", "enable_enrichment", "include_severity", "sanitize_label_leakage",
+                "fact_finding_mode", "max_investigation_steps", "ground_truth_sha256")
+_SHARED_KEYS = ("model_name", "include_severity", "sanitize_label_leakage", "ground_truth_sha256")
+
+
+def _sha256_of(path: str) -> Optional[str]:
+    import hashlib
+    if not os.path.exists(path):
+        return None
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _write_json_atomic(path: str, data: Dict[str, Any]) -> None:
+    """Write to a temp file and rename, so a crash mid-write never corrupts saved progress."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = f"{path}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    os.replace(tmp, path)
+
+
+def _md_separator(n: int) -> str:
+    return "|" + "|".join(["---"] * n) + "|"
 
 try:
     from dotenv import load_dotenv
@@ -47,9 +97,15 @@ class ReplayHarness:
         elastic_api_key: Optional[str] = None,
         elastic_verify_ssl: Optional[bool] = None,
         sanitize_label_leakage: bool = True,
-        results_dir: str = "evaluation/results"
+        results_dir: str = "evaluation/results",
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
     ):
+        if fact_finding_mode not in FACT_FINDING_MODES:
+            raise ValueError(f"fact_finding_mode must be one of {FACT_FINDING_MODES}")
         self.mode = mode
+        self.fact_finding_mode = fact_finding_mode
+        self.max_investigation_steps = max_investigation_steps
         self.model_name = model_name
         self.enable_enrichment = enable_enrichment
         self.include_severity = include_severity
@@ -64,6 +120,17 @@ class ReplayHarness:
         self.results_dir = results_dir
         os.makedirs(self.results_dir, exist_ok=True)
 
+        # Enrichment must query Elastic with the REAL identities even though the
+        # benchmark alert (and therefore the LLM) only sees pseudonyms.
+        self.elastic_proxy: Optional[PseudonymizedElasticClient] = None
+        if self.elastic_url:
+            from integrations.elastic_client import ElasticClient
+            self.elastic_proxy = PseudonymizedElasticClient(ElasticClient(
+                host=self.elastic_url,
+                api_key=self.elastic_api_key or "",
+                verify_ssl=self.elastic_verify_ssl,
+            ))
+
         if orchestrator is not None:
             self.orchestrator = orchestrator
         else:
@@ -72,10 +139,16 @@ class ReplayHarness:
                 model_name=model_name,
                 enable_enrichment=enable_enrichment,
                 include_severity=include_severity,
-                elastic_url=self.elastic_url,
-                elastic_api_key=self.elastic_api_key,
-                elastic_verify_ssl=self.elastic_verify_ssl,
+                elastic_client=self.elastic_proxy,
+                fact_finding_mode=fact_finding_mode,
+                max_investigation_steps=max_investigation_steps,
             )
+
+    @property
+    def mode_label(self) -> str:
+        """Mode name used in reports; agentic runs never overwrite deterministic ones."""
+        effective = getattr(self.orchestrator, "fact_finding_mode", self.fact_finding_mode)
+        return f"{self.mode}_agentic" if effective == "agentic" else self.mode
 
     @classmethod
     def _init_orchestrator(
@@ -84,57 +157,26 @@ class ReplayHarness:
         model_name: str,
         enable_enrichment: bool = True,
         include_severity: bool = False,
-        elastic_url: Optional[str] = None,
-        elastic_api_key: Optional[str] = None,
-        elastic_verify_ssl: bool = True,
+        elastic_client: Optional[Any] = None,
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
     ) -> TriageOrchestrator:
         """Instantiates the appropriate orchestrator configuration for the chosen mode."""
-        if mode == "heuristic":
-            # Pure heuristic baseline without LLM
-            return TriageOrchestrator.create_default(
-                use_ollama=False,
-                use_rag=True,
-                enable_enrichment=enable_enrichment,
-                include_severity=include_severity,
-                elastic_url=elastic_url,
-                elastic_api_key=elastic_api_key,
-                elastic_verify_ssl=elastic_verify_ssl,
-            )
-        elif mode == "llm_no_rag":
-            # Local LLM without RAG playbook grounding
-            return TriageOrchestrator.create_default(
-                use_ollama=True,
-                use_rag=False,
-                model_name=model_name,
-                enable_enrichment=enable_enrichment,
-                include_severity=include_severity,
-                elastic_url=elastic_url,
-                elastic_api_key=elastic_api_key,
-                elastic_verify_ssl=elastic_verify_ssl,
-            )
-        elif mode == "llm_rag":
-            # Full two-stage pipeline with local LLM and RAG Playbooks
-            return TriageOrchestrator.create_default(
-                use_ollama=True,
-                use_rag=True,
-                model_name=model_name,
-                enable_enrichment=enable_enrichment,
-                include_severity=include_severity,
-                elastic_url=elastic_url,
-                elastic_api_key=elastic_api_key,
-                elastic_verify_ssl=elastic_verify_ssl,
-            )
-        else:
+        if mode not in ("heuristic", "llm_no_rag", "llm_rag"):
             logger.warning(f"Unknown mode '{mode}'; defaulting to heuristic baseline.")
-            return TriageOrchestrator.create_default(
-                use_ollama=False,
-                use_rag=True,
-                enable_enrichment=enable_enrichment,
-                include_severity=include_severity,
-                elastic_url=elastic_url,
-                elastic_api_key=elastic_api_key,
-                elastic_verify_ssl=elastic_verify_ssl,
-            )
+            mode = "heuristic"
+        if mode == "heuristic" and fact_finding_mode == "agentic":
+            logger.warning("Heuristic mode has no LLM, so agentic fact-finding cannot run; using deterministic.")
+        return TriageOrchestrator.create_default(
+            use_ollama=mode != "heuristic",          # heuristic = pure rule baseline, no LLM
+            use_rag=mode != "llm_no_rag",            # llm_no_rag = LLM without playbook grounding
+            model_name=model_name,
+            enable_enrichment=enable_enrichment,
+            include_severity=include_severity,
+            elastic_client=elastic_client,
+            fact_finding_mode=fact_finding_mode,
+            max_investigation_steps=max_investigation_steps,
+        )
 
     @classmethod
     def create_for_mode(
@@ -147,10 +189,14 @@ class ReplayHarness:
         elastic_api_key: Optional[str] = None,
         elastic_verify_ssl: Optional[bool] = None,
         sanitize_label_leakage: bool = True,
-        results_dir: str = "evaluation/results"
+        results_dir: str = "evaluation/results",
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
     ) -> "ReplayHarness":
         """Factory helper to create a harness for a specific evaluation mode."""
         return cls(
+            fact_finding_mode=fact_finding_mode,
+            max_investigation_steps=max_investigation_steps,
             mode=mode,
             model_name=model_name,
             enable_enrichment=enable_enrichment,
@@ -172,12 +218,12 @@ class ReplayHarness:
         Returns a dictionary containing evaluation results, metrics, and execution metadata.
         """
         results: List[Dict[str, Any]] = []
-        logger.info(f"[{self.mode.upper()}] Loading evaluation dataset from {ground_truth_path}...")
+        logger.info(f"[{self.mode_label.upper()}] Loading evaluation dataset from {ground_truth_path}...")
 
         if not os.path.exists(ground_truth_path):
             logger.warning(f"Ground truth file not found at {ground_truth_path}. Returning empty report.")
             return {
-                "mode": self.mode,
+                "mode": self.mode_label,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "metrics": MetricsCalculator.calculate_metrics([]),
                 "results": []
@@ -209,9 +255,13 @@ class ReplayHarness:
                         "raw_event": {"notes": item.get("notes", "")}
                     }
 
+                identity: Dict[str, Dict[str, str]] = {}
                 if self.sanitize_label_leakage:
-                    alert_data = self._sanitize_benchmark_alert(alert_data)
+                    alert_data, identity = self._sanitize_with_identity(alert_data)
+                if self.elastic_proxy is not None:
+                    self.elastic_proxy.set_identity(identity)
                 pipeline_res = self.orchestrator.run_pipeline(alert_data)
+                trace = pipeline_res.fact_finding.investigation_trace or []
                 actual_decision = pipeline_res.verdict.decision.value
                 expected_verdict = item.get("expected_verdict", "Escalate")
                 is_match = (actual_decision.lower() == expected_verdict.lower())
@@ -234,12 +284,20 @@ class ReplayHarness:
                     # False = the benign sample matches an exclusion of the real Kibana rule,
                     # so it could never be produced as an alert in the lab.
                     "rule_would_fire": item.get("rule_would_fire", True) is not False,
+                    "fact_finding_mode": pipeline_res.fact_finding.fact_finding_mode,
+                    "agent_tool_calls": sum(1 for t in trace if t.get("status") in ("ok", "empty", "error")),
+                    "agent_tool_hits": sum(1 for t in trace if t.get("status") == "ok"),
+                    "agent_tool_errors": sum(1 for t in trace if t.get("status") == "error"),
+                    "investigation_trace": trace,
                 }
                 results.append(record)
 
         report = {
-            "mode": self.mode,
+            "mode": self.mode_label,
             "model_name": self.model_name if "llm" in self.mode else "none",
+            "fact_finding_mode": getattr(self.orchestrator, "fact_finding_mode", "deterministic"),
+            "max_investigation_steps": self.max_investigation_steps,
+            **self.summarize_agent_coverage(results),
             "enable_enrichment": self.enable_enrichment,
             "enrichment_configured": bool(self.elastic_url),
             "include_severity": self.include_severity,
@@ -254,10 +312,30 @@ class ReplayHarness:
             "results": results
         }
 
+        if report["fact_finding_mode"] == "agentic" and results and report["agent_alerts_with_data"] == 0:
+            logger.warning(
+                "Agentic fact-finding found NO Elastic data for any benchmark alert. The comparison with "
+                "deterministic mode is not meaningful: the alerts' hosts/processes have no telemetry in this cluster."
+            )
+
         if save_results:
             self._save_run_results(report)
 
         return report
+
+    @staticmethod
+    def summarize_agent_coverage(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """How much the agentic investigator actually found (0 everywhere = nothing to compare)."""
+        agentic = [r for r in results if r.get("fact_finding_mode") == "agentic"]
+        if not agentic:
+            return {}
+        n = len(agentic)
+        return {
+            "agent_alerts_with_data": sum(1 for r in agentic if r["agent_tool_hits"] > 0),
+            "agent_data_coverage": round(sum(1 for r in agentic if r["agent_tool_hits"] > 0) / n, 4),
+            "agent_mean_tool_calls": round(sum(r["agent_tool_calls"] for r in agentic) / n, 2),
+            "agent_tool_errors": sum(r["agent_tool_errors"] for r in agentic),
+        }
 
     @staticmethod
     def summarize_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -290,6 +368,11 @@ class ReplayHarness:
 
     @staticmethod
     def _class_preserving_ip_mapper():
+        """The returned function exposes ``.mapping`` ({real_ip: pseudonym})."""
+        return ReplayHarness._ip_mapper_impl()
+
+    @staticmethod
+    def _ip_mapper_impl():
         """Maps IPs to documentation ranges while keeping private vs public semantics."""
         import ipaddress
         mapping: Dict[str, str] = {}
@@ -310,6 +393,7 @@ class ReplayHarness:
             mapping[value] = f"10.255.0.{n}" if kind == "private" else f"203.0.113.{n}"
             return mapping[value]
 
+        map_ip.mapping = mapping
         return map_ip
 
     @staticmethod
@@ -326,9 +410,20 @@ class ReplayHarness:
         if flat in doc and doc[flat] not in (None, ""):
             doc[flat] = fn(doc[flat])
 
+    @staticmethod
+    def _pseudonymizer(pseudonym: str, seen: Dict[str, str]):
+        """Returns a replacement fn that records the first real value it replaces."""
+        def replace(value: Any) -> str:
+            if isinstance(value, str) and value and pseudonym not in seen:
+                seen[pseudonym] = value
+            return pseudonym
+        return replace
+
     @classmethod
-    def _sanitize_raw_kibana_source(cls, src: Dict[str, Any]) -> None:
+    def _sanitize_raw_kibana_source(cls, src: Dict[str, Any], identity: Optional[Dict[str, Dict[str, str]]] = None) -> None:
         """In-place removal of label-revealing metadata from a Kibana ``_source`` doc."""
+        identity = identity if identity is not None else {}
+        hosts, users = identity.setdefault("hosts", {}), identity.setdefault("users", {})
         for key in list(src.keys()):
             if key in cls._RAW_DROP_KEYS or key.startswith(cls._RAW_DROP_PREFIXES):
                 src.pop(key, None)
@@ -338,10 +433,11 @@ class ReplayHarness:
                 for key in [k for k in alert_block if k.startswith("workflow_") or k in ("reason", "status")]:
                     alert_block.pop(key, None)
 
+        # host.name / user.name come first in the path lists, so they win as the real identity
         for path in cls._HOST_PATHS:
-            cls._set_path(src, path, lambda _v: "benchmark-host")
+            cls._set_path(src, path, cls._pseudonymizer("benchmark-host", hosts))
         for path in cls._USER_PATHS:
-            cls._set_path(src, path, lambda _v: "benchmark-user")
+            cls._set_path(src, path, cls._pseudonymizer("benchmark-user", users))
 
         map_ip = cls._class_preserving_ip_mapper()
         for path in cls._IP_PATHS:
@@ -353,22 +449,37 @@ class ReplayHarness:
             related["hosts"] = ["benchmark-host" for _ in related["hosts"]]
         if isinstance(related, dict) and isinstance(related.get("user"), list):
             related["user"] = ["benchmark-user" for _ in related["user"]]
+        identity["ips"] = {pseudo: real for real, pseudo in map_ip.mapping.items()}
 
     @classmethod
     def _sanitize_benchmark_alert(cls, alert_data: Dict[str, Any]) -> Dict[str, Any]:
         """Remove metadata that reveals the expected label in the benchmark."""
+        return cls._sanitize_with_identity(alert_data)[0]
+
+    @classmethod
+    def _sanitize_with_identity(cls, alert_data: Dict[str, Any]):
+        """
+        Like _sanitize_benchmark_alert, but also returns the identity map
+        {"hosts"|"users"|"ips": {pseudonym: real}} so enrichment can still
+        query Elastic with the real values (see PseudonymizedElasticClient).
+        """
         sanitized = deepcopy(alert_data)
+        identity: Dict[str, Dict[str, str]] = {"hosts": {}, "users": {}, "ips": {}}
 
         # Raw Kibana alert (search hit or bare _source)
         if "_source" in sanitized or "kibana.alert.uuid" in sanitized:
             # The flattened ``fields`` block duplicates every value (incl. workflow status).
             sanitized.pop("fields", None)
             src = sanitized["_source"] if isinstance(sanitized.get("_source"), dict) else sanitized
-            cls._sanitize_raw_kibana_source(src)
-            return sanitized
+            cls._sanitize_raw_kibana_source(src, identity)
+            return sanitized, identity
 
         # Flat, pre-normalized alert
         sanitized.pop("reason", None)
+        if sanitized.get("host_name"):
+            identity["hosts"]["benchmark-host"] = sanitized["host_name"]
+        if sanitized.get("user_name"):
+            identity["users"]["benchmark-user"] = sanitized["user_name"]
         sanitized["host_name"] = "benchmark-host"
         sanitized["user_name"] = "benchmark-user"
         network = sanitized.get("network_context")
@@ -378,11 +489,13 @@ class ReplayHarness:
             network["destination_ip"] = map_ip(network.get("destination_ip")) if network.get("destination_ip") else None
             network["suricata_signature"] = None
             network["suricata_category"] = None
-        return sanitized
+            identity["ips"] = {pseudo: real for real, pseudo in map_ip.mapping.items()}
+        return sanitized, identity
 
     def _save_run_results(self, report: Dict[str, Any]) -> None:
         """Saves evaluation report to JSON and CSV summaries in results_dir."""
-        mode_str = report["mode"]
+        # with/without enrichment must not share a file name
+        mode_str = report["mode"] + ("" if report.get("enable_enrichment", True) else "_noenrich")
         timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
 
         # 1. Save detailed JSON (latest and timestamped)
@@ -407,6 +520,9 @@ class ReplayHarness:
             "processing_time_ms",
             "verdict_source",
             "rule_would_fire",
+            "fact_finding_mode",
+            "agent_tool_calls",
+            "agent_tool_hits",
         ]
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
@@ -423,6 +539,9 @@ class ReplayHarness:
                     "processing_time_ms": f"{r['processing_time_ms']:.2f}",
                     "verdict_source": r.get("verdict_source", ""),
                     "rule_would_fire": r.get("rule_would_fire", True),
+                    "fact_finding_mode": r.get("fact_finding_mode", "deterministic"),
+                    "agent_tool_calls": r.get("agent_tool_calls", 0),
+                    "agent_tool_hits": r.get("agent_tool_hits", 0),
                 })
 
         logger.info(f"[{mode_str.upper()}] Evaluation results saved to {latest_json_path} and {csv_path}")
@@ -437,6 +556,8 @@ class ReplayHarness:
         enable_enrichment: bool = True,
         include_severity: bool = False,
         sanitize_label_leakage: bool = True,
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
     ) -> Dict[str, Any]:
         """
         Runs multiple triage modes sequentially and outputs a unified comparative benchmark table.
@@ -453,6 +574,8 @@ class ReplayHarness:
                 include_severity=include_severity,
                 sanitize_label_leakage=sanitize_label_leakage,
                 results_dir=results_dir,
+                fact_finding_mode=fact_finding_mode,
+                max_investigation_steps=max_investigation_steps,
             )
             report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=True)
             benchmark_results[mode] = report
@@ -465,6 +588,7 @@ class ReplayHarness:
             "enable_enrichment": enable_enrichment,
             "include_severity": include_severity,
             "label_leakage_sanitized": sanitize_label_leakage,
+            "fact_finding_mode": fact_finding_mode,
             "metrics_comparison": {
                 mode: benchmark_results[mode]["metrics"] for mode in modes
             },
@@ -475,12 +599,13 @@ class ReplayHarness:
         }
 
         # Save comparison JSON
-        comparison_path = os.path.join(results_dir, "benchmark_comparison_latest.json")
+        suffix = "_agentic" if fact_finding_mode == "agentic" else ""
+        comparison_path = os.path.join(results_dir, f"benchmark_comparison{suffix}_latest.json")
         with open(comparison_path, "w", encoding="utf-8") as f:
             json.dump(comparison, f, indent=2, ensure_ascii=False)
 
         # Generate Markdown table
-        md_path = os.path.join(results_dir, "benchmark_comparison_latest.md")
+        md_path = os.path.join(results_dir, f"benchmark_comparison{suffix}_latest.md")
         cls._export_markdown_comparison(comparison, md_path)
 
         logger.info(f"Comparative benchmark complete! Reports written to {comparison_path} and {md_path}")
@@ -493,7 +618,7 @@ class ReplayHarness:
         metrics_dict = comparison["metrics_comparison"]
 
         headers = ["Metric"] + [m.replace("_", " ").title() for m in modes]
-        separator = ["|---"] * len(headers)
+        separator = _md_separator(len(headers))
 
         rows = [
             ("Precision", lambda m: f"{metrics_dict[m]['precision']:.4f}"),
@@ -516,7 +641,7 @@ class ReplayHarness:
             f"**LLM Model:** `{comparison['model_name']}`  ",
             "",
             "| " + " | ".join(headers) + " |",
-            "|".join(separator) + "|",
+            separator,
         ]
 
         for label, formatter in rows:
@@ -534,7 +659,7 @@ class ReplayHarness:
                 "## Realistic-only subset (excludes benign samples the Kibana rule would never fire on)",
                 "",
                 "| " + " | ".join(headers) + " |",
-                "|".join(separator) + "|",
+                separator,
             ]
             for label, key in (("Precision", "precision"), ("Recall", "recall"),
                                ("F1-Score", "f1_score"), ("Cohen's Kappa", "cohens_kappa")):
@@ -551,6 +676,15 @@ class ReplayHarness:
             f.write("\n".join(md_lines))
 
 
+    @staticmethod
+    def _multirun_label(mode: str, enable_enrichment: bool, fact_finding_mode: str) -> str:
+        label = mode
+        if fact_finding_mode == "agentic" and mode != "heuristic" and enable_enrichment:
+            label += "_agentic"
+        if not enable_enrichment:
+            label += "_noenrich"
+        return label
+
     @classmethod
     def run_multi_run_benchmark(
         cls,
@@ -562,18 +696,101 @@ class ReplayHarness:
         ground_truth_path: str = "data/ground_truth.jsonl",
         results_dir: str = "evaluation/results",
         sanitize_label_leakage: bool = True,
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
+        output_path: Optional[str] = None,
+        resume: bool = False,
+        fresh: bool = False,
+        config_meta: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Executes K repeated benchmark evaluations for a single configuration,
         calculating Mean ± Std Dev across runs to measure statistical variance.
-        """
-        logger.info(f"========== Starting Multi-Run Benchmark ({runs} runs) for [{mode.upper()}] ==========")
-        run_results = []
-        metrics_list = []
-        realistic_list = []
-        harness = None
 
-        for i in range(1, runs + 1):
+        Progress is saved after every run. ``resume`` continues an unfinished
+        file (only if its settings match); ``fresh`` discards it. With neither,
+        an unfinished file is never silently overwritten.
+        """
+        out_path = output_path or os.path.join(
+            results_dir,
+            f"eval_multirun_{cls._multirun_label(mode, enable_enrichment, fact_finding_mode)}_{runs}runs.json",
+        )
+        settings = {
+            "mode": mode,
+            "model_name": model_name,
+            "enable_enrichment": enable_enrichment,
+            "include_severity": include_severity,
+            "sanitize_label_leakage": sanitize_label_leakage,
+            "fact_finding_mode": fact_finding_mode,
+            "max_investigation_steps": max_investigation_steps,
+            "ground_truth_path": ground_truth_path,
+            "ground_truth_sha256": _sha256_of(ground_truth_path),
+        }
+
+        completed: List[Dict[str, Any]] = []
+        started_at = datetime.now(timezone.utc).isoformat()
+        if os.path.exists(out_path) and not fresh:
+            with open(out_path, "r", encoding="utf-8") as f:
+                previous = json.load(f)
+            prev_settings = previous.get("settings") or {}
+            if resume:
+                mismatched = [k for k in _RESUME_KEYS if prev_settings.get(k) != settings.get(k)]
+                if mismatched:
+                    raise RuntimeError(
+                        f"Cannot resume {out_path}: settings differ ({', '.join(mismatched)}). "
+                        "Use --fresh to start this configuration over."
+                    )
+                completed = list(previous.get("individual_runs") or [])
+                started_at = previous.get("started_at", started_at)
+                logger.info(f"Resuming {out_path}: {len(completed)} run(s) already done.")
+            elif previous.get("status") == "in_progress":
+                raise RuntimeError(
+                    f"{out_path} holds an unfinished run "
+                    f"({len(previous.get('individual_runs') or [])}/{previous.get('runs_requested')} done). "
+                    "Re-run with --resume to continue it, or --fresh to discard it."
+                )
+            elif previous.get("status") == "complete":
+                raise RuntimeError(
+                    f"{out_path} already holds a finished result. Use --resume to keep it "
+                    "(finished configurations are skipped), or --fresh to run it again and replace it."
+                )
+
+        def build(status: str, effective_ff: str, seed: Any) -> Dict[str, Any]:
+            metrics_list = [r["metrics"] for r in completed]
+            realistic_list = [r.get("metrics_realistic_only") or r["metrics"] for r in completed]
+            label = cls._multirun_label(mode, enable_enrichment, effective_ff)
+            agentic_runs = [r for r in completed if "agent_data_coverage" in r]
+            return {
+                **(config_meta or {}),
+                "status": status,
+                "mode": label,
+                "model_name": model_name,
+                "fact_finding_mode": effective_ff,
+                "max_investigation_steps": max_investigation_steps,
+                "runs_requested": runs,
+                "runs_completed": len(completed),
+                "enable_enrichment": enable_enrichment,
+                "include_severity": include_severity,
+                "enrichment_configured": bool(os.getenv("ELASTIC_URL")),
+                "label_leakage_sanitized": sanitize_label_leakage,
+                "seed": seed,
+                "settings": {**settings, "fact_finding_mode": fact_finding_mode},
+                "started_at": started_at,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "heuristic_fallbacks_total": sum(r["metrics"].get("heuristic_fallback_count", 0) for r in completed),
+                "error_fallbacks_total": sum(r["metrics"].get("error_fallback_count", 0) for r in completed),
+                **({"agent_data_coverage_mean": round(
+                    sum(r["agent_data_coverage"] for r in agentic_runs) / len(agentic_runs), 4)} if agentic_runs else {}),
+                "aggregate_metrics": MetricsCalculator.calculate_aggregate_metrics(metrics_list),
+                "aggregate_metrics_realistic_only": MetricsCalculator.calculate_aggregate_metrics(realistic_list),
+                "individual_runs": completed,
+            }
+
+        effective_ff = completed[-1].get("fact_finding_mode", fact_finding_mode) if completed else fact_finding_mode
+        seed = completed[-1].get("seed") if completed else None
+        logger.info(f"========== Multi-Run Benchmark [{mode.upper()}] runs {len(completed) + 1}..{runs} -> {out_path} ==========")
+
+        for i in range(len(completed) + 1, runs + 1):
             logger.info(f"--- Iteration {i}/{runs} for Mode [{mode}] ---")
             harness = cls.create_for_mode(
                 mode=mode,
@@ -581,41 +798,37 @@ class ReplayHarness:
                 enable_enrichment=enable_enrichment,
                 include_severity=include_severity,
                 sanitize_label_leakage=sanitize_label_leakage,
-                results_dir=results_dir
+                results_dir=results_dir,
+                fact_finding_mode=fact_finding_mode,
+                max_investigation_steps=max_investigation_steps,
             )
             report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=False)
-            metrics_list.append(report["metrics"])
-            realistic_list.append(report["metrics_realistic_only"])
-            run_results.append({
+            effective_ff = report["fact_finding_mode"]
+            seed = getattr(harness.orchestrator.ollama_client, "seed", None)
+            completed.append({
                 "iteration": i,
+                "finished_at": datetime.now(timezone.utc).isoformat(),
+                "fact_finding_mode": effective_ff,
+                "seed": seed,
                 "matches": report["matches"],
                 "mismatches": report["mismatches"],
-                "metrics": report["metrics"]
+                "metrics": report["metrics"],
+                "metrics_realistic_only": report["metrics_realistic_only"],
+                **{k: v for k, v in report.items() if k.startswith("agent_")},
             })
+            m = report["metrics"]
+            if m.get("heuristic_fallback_count") or m.get("error_fallback_count"):
+                logger.warning(
+                    f"Run {i}: {m.get('heuristic_fallback_count', 0)} LLM->heuristic fallback(s) and "
+                    f"{m.get('error_fallback_count', 0)} pipeline error(s). These verdicts are not LLM "
+                    "decisions; check that nothing else is using Ollama and that OLLAMA_TIMEOUT is high enough."
+                )
+            _write_json_atomic(out_path, build("in_progress" if i < runs else "complete", effective_ff, seed))
+            logger.info(f"Saved progress: {i}/{runs} run(s) -> {out_path}")
 
-        aggregate_stats = MetricsCalculator.calculate_aggregate_metrics(metrics_list)
-        summary = {
-            "mode": mode,
-            "model_name": model_name,
-            "runs_requested": runs,
-            "enable_enrichment": enable_enrichment,
-            "include_severity": include_severity,
-            "enrichment_configured": bool(harness and harness.elastic_url),
-            "label_leakage_sanitized": sanitize_label_leakage,
-            "seed": getattr(harness.orchestrator.ollama_client, "seed", None) if harness else None,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "aggregate_metrics": aggregate_stats,
-            "aggregate_metrics_realistic_only": MetricsCalculator.calculate_aggregate_metrics(realistic_list),
-            "individual_runs": run_results
-        }
-
-        # Save summary JSON
-        out_name = f"eval_multirun_{mode}_{runs}runs.json"
-        summary_path = os.path.join(results_dir, out_name)
-        with open(summary_path, "w", encoding="utf-8") as f:
-            json.dump(summary, f, indent=2, ensure_ascii=False)
-
-        logger.info(f"Multi-run evaluation complete! Summary saved to {summary_path}")
+        summary = build("complete", effective_ff, seed)
+        _write_json_atomic(out_path, summary)
+        logger.info(f"Multi-run evaluation complete! Summary saved to {out_path}")
         return summary
 
     @classmethod
@@ -627,124 +840,170 @@ class ReplayHarness:
         ground_truth_path: str = "data/ground_truth.jsonl",
         results_dir: str = "evaluation/results/ablation",
         sanitize_label_leakage: bool = True,
+        include_agentic: bool = False,
+        max_investigation_steps: int = 5,
+        config_ids: Optional[List[str]] = None,
+        resume: bool = False,
+        fresh: bool = False,
     ) -> Dict[str, Any]:
         """
-        Runs the full scientific ablation matrix:
-        1. Heuristic Baseline (Deterministic rule baseline)
+        Runs the ablation matrix (all of ABLATION_CONFIGS, or only ``config_ids``),
+        one configuration after another, each into ablation_<config_id>.json,
+        then merges every finished configuration into the summary table.
+
+        1. Heuristic Baseline (deterministic rules + Stage 1 enrichment)
         2. LLM Zero-Shot (No RAG, No Enrich)
         3. LLM + Stage 1 Enrich (Enrichment only)
         4. LLM + RAG Playbooks (RAG only, No Enrich)
         5. Full Proposed Pipeline (Stage 1 Enrich + Stage 2 RAG)
+        6. (optional) Full Pipeline with agentic Stage 1 (LLM tool-calling investigation)
         """
-        os.makedirs(results_dir, exist_ok=True)
-        logger.info(f"========== STARTING FULL SCIENTIFIC ABLATION SUITE (N={runs} runs/config) ==========")
-
-        configs = [
-            {
-                "config_id": "heuristic_baseline",
-                "label": "Heuristic Baseline",
-                "mode": "heuristic",
-                "enable_enrichment": False,
-                "runs": 1,  # Deterministic rule code only needs 1 iteration
-            },
-            {
-                "config_id": "llm_zero_shot",
-                "label": "LLM Zero-Shot (No RAG, No Enrich)",
-                "mode": "llm_no_rag",
-                "enable_enrichment": False,
-                "runs": runs,
-            },
-            {
-                "config_id": "llm_enrich_only",
-                "label": "LLM + Stage 1 Enrich",
-                "mode": "llm_no_rag",
-                "enable_enrichment": True,
-                "runs": runs,
-            },
-            {
-                "config_id": "llm_rag_only",
-                "label": "LLM + RAG Playbooks (No Enrich)",
-                "mode": "llm_rag",
-                "enable_enrichment": False,
-                "runs": runs,
-            },
-            {
-                "config_id": "full_pipeline",
-                "label": "Full Pipeline (Enrich + RAG)",
-                "mode": "llm_rag",
-                "enable_enrichment": True,
-                "runs": runs,
-            },
+        unknown = [c for c in (config_ids or []) if c not in ABLATION_CONFIG_IDS]
+        if unknown:
+            raise ValueError(f"Unknown ablation config(s): {unknown}. Choose from {ABLATION_CONFIG_IDS}")
+        selected = config_ids or [
+            c["config_id"] for c in ABLATION_CONFIGS if include_agentic or not c.get("optional")
         ]
+        os.makedirs(results_dir, exist_ok=True)
+        logger.info(f"========== ABLATION SUITE: {', '.join(selected)} (N={runs} runs/config) ==========")
 
-        suite_results = {}
-        for cfg in configs:
+        for cfg in ABLATION_CONFIGS:
             cid = cfg["config_id"]
-            logger.info(f"\n[Ablation Matrix] Evaluating: {cfg['label']} ({cfg['runs']} iterations)...")
-            res = cls.run_multi_run_benchmark(
+            if cid not in selected:
+                continue
+            cfg_runs = 1 if cfg.get("single_run") else runs
+            logger.info(f"\n[Ablation Matrix] Evaluating: {cfg['label']} ({cfg_runs} iterations)...")
+            cls.run_multi_run_benchmark(
                 mode=cfg["mode"],
                 model_name=model_name,
-                runs=cfg["runs"],
+                runs=cfg_runs,
                 enable_enrichment=cfg["enable_enrichment"],
                 include_severity=include_severity,
                 ground_truth_path=ground_truth_path,
                 results_dir=results_dir,
                 sanitize_label_leakage=sanitize_label_leakage,
+                fact_finding_mode=cfg.get("fact_finding_mode", "deterministic"),
+                max_investigation_steps=max_investigation_steps,
+                output_path=os.path.join(results_dir, f"ablation_{cid}.json"),
+                resume=resume,
+                fresh=fresh,
+                config_meta={"config_id": cid, "label": cfg["label"]},
             )
+
+        return cls.merge_ablation_results(results_dir)
+
+    @classmethod
+    def merge_ablation_results(cls, results_dir: str = "evaluation/results/ablation") -> Dict[str, Any]:
+        """
+        Builds ablation_study_summary.{json,md} from every finished
+        ablation_<config_id>.json in results_dir. Unfinished, missing and
+        inconsistent configurations are listed instead of silently mixed in.
+        """
+        suite_results: Dict[str, Any] = {}
+        missing: List[str] = []
+        incomplete: Dict[str, str] = {}
+        seen: Dict[str, Dict[str, List[str]]] = {k: {} for k in _SHARED_KEYS}
+
+        for cfg in ABLATION_CONFIGS:
+            cid = cfg["config_id"]
+            path = os.path.join(results_dir, f"ablation_{cid}.json")
+            if not os.path.exists(path):
+                if not cfg.get("optional"):
+                    missing.append(cid)
+                continue
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if data.get("status") != "complete":
+                incomplete[cid] = f"{data.get('runs_completed', 0)}/{data.get('runs_requested')} runs"
+                continue
+            settings = data.get("settings") or {}
+            for k in _SHARED_KEYS:
+                seen[k].setdefault(json.dumps(settings.get(k)), []).append(cid)
             suite_results[cid] = {
-                "label": cfg["label"],
-                "runs": cfg["runs"],
-                "aggregate": res["aggregate_metrics"],
-                "aggregate_realistic_only": res["aggregate_metrics_realistic_only"],
+                "label": data.get("label", cfg["label"]),
+                "runs": data.get("runs_completed"),
+                "fact_finding_mode": data.get("fact_finding_mode"),
+                "enable_enrichment": data.get("enable_enrichment"),
+                "finished_at": data.get("timestamp"),
+                "heuristic_fallbacks_total": data.get("heuristic_fallbacks_total", 0),
+                "error_fallbacks_total": data.get("error_fallbacks_total", 0),
+                **({"agent_data_coverage_mean": data["agent_data_coverage_mean"]}
+                   if "agent_data_coverage_mean" in data else {}),
+                "aggregate": data.get("aggregate_metrics", {}),
+                "aggregate_realistic_only": data.get("aggregate_metrics_realistic_only", {}),
             }
 
-        ablation_summary = {
+        inconsistent = {k: v for k, v in seen.items() if len(v) > 1}
+        first = lambda k: json.loads(next(iter(seen[k]))) if seen[k] else None  # noqa: E731
+        summary = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "model_name": model_name,
-            "severity_in_prompt": include_severity,
-            "label_leakage_sanitized": sanitize_label_leakage,
-            "suite_results": suite_results
+            "model_name": first("model_name"),
+            "severity_in_prompt": bool(first("include_severity")),
+            "label_leakage_sanitized": first("sanitize_label_leakage"),
+            "ground_truth_sha256": first("ground_truth_sha256"),
+            "suite_results": suite_results,
+            "missing_configs": missing,
+            "incomplete_configs": incomplete,
+            "inconsistent_settings": inconsistent,
         }
+        if inconsistent:
+            logger.warning(f"Ablation configurations were run with different settings: {inconsistent}")
+        if not suite_results:
+            # never replace an existing summary with an empty one
+            logger.warning(f"No finished ablation_<config>.json in {results_dir}; summary files left unchanged.")
+            return summary
 
-        # Save Markdown table
         md_path = os.path.join(results_dir, "ablation_study_summary.md")
-        cls._export_ablation_markdown(ablation_summary, md_path)
-
-        # Save JSON
+        cls._export_ablation_markdown(summary, md_path)
         json_path = os.path.join(results_dir, "ablation_study_summary.json")
-        with open(json_path, "w", encoding="utf-8") as f:
-            json.dump(ablation_summary, f, indent=2, ensure_ascii=False)
-
-        logger.info(f"Full ablation suite complete! Reports written to {md_path} and {json_path}")
-        return ablation_summary
+        _write_json_atomic(json_path, summary)
+        logger.info(f"Ablation summary written to {md_path} and {json_path}")
+        return summary
 
     @staticmethod
     def _export_ablation_markdown(summary: Dict[str, Any], output_path: str) -> None:
         """Formats ablation suite aggregate metrics into a research-grade Markdown table."""
         suite = summary["suite_results"]
-        headers = ["Configuration", "Runs", "Precision", "Recall", "F1-Score", "Cohen's Kappa (κ)", "Mean Time (MTTR)"]
-        separator = ["|---"] * len(headers)
+        headers = ["Configuration", "Runs", "Precision", "Recall", "F1-Score", "Cohen's Kappa (κ)",
+                   "Coverage", "Mean Time (MTTR)", "Fallbacks (LLM→heur. / errors)"]
+        sha = summary.get("ground_truth_sha256")
 
         lines = [
             "# Empirical Ablation Study: Component Breakdown & Reproducibility",
             f"**Generated:** {summary['timestamp']}  ",
-            f"**Evaluated Model:** `{summary['model_name']}`  ",
-            f"**Telemetry Severity in Prompt:** `{'Enabled' if summary['severity_in_prompt'] else 'DISABLED (Pure Telemetry Reasoning)'}`  ",
+            f"**Evaluated Model:** `{summary.get('model_name')}`  ",
+            f"**Telemetry Severity in Prompt:** `{'Enabled' if summary.get('severity_in_prompt') else 'DISABLED (Pure Telemetry Reasoning)'}`  ",
+            f"**Ground truth SHA-256:** `{sha[:16] + '…' if sha else 'unknown'}`  ",
             "",
             "| " + " | ".join(headers) + " |",
-            "|".join(separator) + "|",
+            _md_separator(len(headers)),
         ]
 
-        for cid, data in suite.items():
+        for data in suite.values():
             agg = data["aggregate"]
-            p = agg.get("precision_formatted") or f"{agg.get('precision_mean', 0.0):.4f}"
-            r = agg.get("recall_formatted") or f"{agg.get('recall_mean', 0.0):.4f}"
-            f1 = agg.get("f1_score_formatted") or f"{agg.get('f1_score_mean', 0.0):.4f}"
-            k = agg.get("cohens_kappa_formatted") or f"{agg.get('cohens_kappa_mean', 0.0):.4f}"
-            mttr = agg.get("mttr_ms_formatted") or f"{agg.get('mttr_ms_mean', 0.0):.1f} ms"
+            fmt = lambda k, unit="": agg.get(f"{k}_formatted") or f"{agg.get(f'{k}_mean', 0.0):.4f}{unit}"  # noqa: E731
+            row = [
+                data["label"], str(data["runs"]), fmt("precision"), fmt("recall"), fmt("f1_score"),
+                fmt("cohens_kappa"), fmt("coverage"), fmt("mttr_ms", " ms"),
+                f"{data.get('heuristic_fallbacks_total', 0)} / {data.get('error_fallbacks_total', 0)}",
+            ]
+            lines.append("| " + " | ".join(row) + " |")
 
-            row_vals = [data["label"], str(data["runs"]), p, r, f1, k, mttr]
-            lines.append("| " + " | ".join(row_vals) + " |")
+        notes = []
+        if summary.get("missing_configs"):
+            notes.append(f"Not run yet: {', '.join(summary['missing_configs'])}.")
+        if summary.get("incomplete_configs"):
+            notes.append("Unfinished (excluded): " + ", ".join(f"{k} ({v})" for k, v in summary["incomplete_configs"].items()) + ".")
+        if summary.get("inconsistent_settings"):
+            notes.append("WARNING, configurations differ in: " + ", ".join(summary["inconsistent_settings"]) + ".")
+        if any(d.get("heuristic_fallbacks_total") or d.get("error_fallbacks_total") for d in suite.values()):
+            notes.append("Some verdicts came from fallbacks, not the LLM; those rows are not pure LLM results.")
+        for d in suite.values():
+            if "agent_data_coverage_mean" in d:
+                notes.append(f"{d['label']}: agentic Stage 1 found Elastic data for "
+                             f"{d['agent_data_coverage_mean']:.0%} of alerts.")
+        if notes:
+            lines += ["", "**Notes**", ""] + [f"- {n}" for n in notes]
 
         lines.append("")
         with open(output_path, "w", encoding="utf-8") as f:
@@ -761,13 +1020,35 @@ def main():
     )
     parser.add_argument("--model", default="llama3:8b", help="Ollama model name (default: llama3:8b)")
     parser.add_argument("--runs", type=int, default=1, help="Number of repeated runs to calculate variance (default: 1)")
-    parser.add_argument("--ablation-suite", action="store_true", help="Run the full 5-configuration scientific ablation suite")
+    parser.add_argument("--ablation-suite", action="store_true", help="Run the ablation suite (all 5 configurations, or only those given with --config)")
     parser.add_argument("--include-severity", action="store_true", help="Include severity/risk in prompt and heuristic (default: False)")
     parser.add_argument("--no-enrichment", action="store_true", help="Disable Stage 1 enrichment")
     parser.add_argument("--no-sanitize", action="store_true", help="Disable benchmark label-leakage sanitization (not recommended)")
     parser.add_argument("--ground-truth", default="data/ground_truth.jsonl", help="Path to ground truth dataset")
     parser.add_argument("--results-dir", default="evaluation/results", help="Directory for output results")
+    parser.add_argument(
+        "--fact-finding-mode",
+        choices=list(FACT_FINDING_MODES),
+        default="deterministic",
+        help="Stage 1 mode: deterministic enrichment (default) or agentic LLM tool-calling investigation. "
+             "With --ablation-suite, 'agentic' adds a 6th configuration instead of replacing the others.",
+    )
+    parser.add_argument("--max-investigation-steps", type=int, default=5,
+                        help="Tool-call budget per alert in agentic mode (default: 5)")
+    parser.add_argument("--config", action="append", choices=ABLATION_CONFIG_IDS, metavar="CONFIG_ID",
+                        help="With --ablation-suite: run only this configuration (repeatable). "
+                             f"Choices: {', '.join(ABLATION_CONFIG_IDS)}")
+    resume_group = parser.add_mutually_exclusive_group()
+    resume_group.add_argument("--resume", action="store_true",
+                              help="Continue an unfinished multi-run/ablation file (settings must match)")
+    resume_group.add_argument("--fresh", action="store_true",
+                              help="Discard an unfinished multi-run/ablation file and start over")
+    parser.add_argument("--merge", action="store_true",
+                        help="Only rebuild ablation_study_summary.{md,json} from the finished ablation_<config>.json files")
     args = parser.parse_args()
+    if args.config and not args.ablation_suite:
+        parser.error("--config requires --ablation-suite")
+    ff = dict(fact_finding_mode=args.fact_finding_mode, max_investigation_steps=args.max_investigation_steps)
 
     enable_enrichment = not args.no_enrichment
     sanitize = not args.no_sanitize
@@ -780,15 +1061,26 @@ def main():
             f"latency={m['mean_latency_ms']}ms"
         )
 
-    if args.ablation_suite:
-        ReplayHarness.run_full_ablation_suite(
+    if args.merge:
+        summary = ReplayHarness.merge_ablation_results(os.path.join(args.results_dir, "ablation"))
+        print(f"\n[+] Merged {len(summary['suite_results'])} finished configuration(s). "
+              f"Missing: {summary['missing_configs'] or 'none'}. Unfinished: {summary['incomplete_configs'] or 'none'}.")
+    elif args.ablation_suite:
+        summary = ReplayHarness.run_full_ablation_suite(
             model_name=args.model,
             runs=args.runs if args.runs > 1 else 5,
             include_severity=args.include_severity,
             ground_truth_path=args.ground_truth,
             results_dir=os.path.join(args.results_dir, "ablation"),
             sanitize_label_leakage=sanitize,
+            include_agentic=args.fact_finding_mode == "agentic",
+            max_investigation_steps=args.max_investigation_steps,
+            config_ids=args.config,
+            resume=args.resume,
+            fresh=args.fresh,
         )
+        print(f"\n[+] Ablation summary: {len(summary['suite_results'])} configuration(s) finished. "
+              f"Missing: {summary['missing_configs'] or 'none'}.")
     elif args.runs > 1:
         ReplayHarness.run_multi_run_benchmark(
             mode=args.mode,
@@ -799,6 +1091,9 @@ def main():
             ground_truth_path=args.ground_truth,
             results_dir=args.results_dir,
             sanitize_label_leakage=sanitize,
+            resume=args.resume,
+            fresh=args.fresh,
+            **ff,
         )
     elif args.mode in ("compare", "all"):
         modes = ["heuristic", "llm_no_rag", "llm_rag"] if args.mode == "all" else ["heuristic", "llm_rag"]
@@ -810,6 +1105,7 @@ def main():
             enable_enrichment=enable_enrichment,
             include_severity=args.include_severity,
             sanitize_label_leakage=sanitize,
+            **ff,
         )
         print(f"\n[+] Benchmark finished across {len(modes)} modes.")
         for mode, m in res["metrics_comparison"].items():
@@ -822,7 +1118,8 @@ def main():
             enable_enrichment=enable_enrichment,
             include_severity=args.include_severity,
             sanitize_label_leakage=sanitize,
-            results_dir=args.results_dir
+            results_dir=args.results_dir,
+            **ff,
         )
         report = harness.run_ground_truth_eval(ground_truth_path=args.ground_truth, save_results=True)
         print(f"\n[+] Run complete for mode [{args.mode.upper()}]:")
@@ -830,6 +1127,10 @@ def main():
         print(f"    - All alerts:     {fmt(report['metrics'])}")
         print(f"    - Realistic only: {fmt(report['metrics_realistic_only'])} "
               f"(excluded: {', '.join(report['excluded_unrealistic_alerts']) or 'none'})")
+        if report.get("fact_finding_mode") == "agentic":
+            print(f"    - Agentic Stage 1: {report.get('agent_alerts_with_data', 0)}/{report['total_alerts']} alerts "
+                  f"had Elastic data, {report.get('agent_mean_tool_calls', 0)} tool calls/alert, "
+                  f"{report.get('agent_tool_errors', 0)} query errors")
 
 
 if __name__ == "__main__":
