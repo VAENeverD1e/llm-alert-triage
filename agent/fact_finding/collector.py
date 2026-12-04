@@ -32,6 +32,7 @@ class FactFindingAgent:
         enable_enrichment: bool = True,
         include_severity: bool = False,
         prompt_guard: Optional[PromptGuard] = None,
+        scanner_allowlist=None,
         **_ignored: Any,
     ):
         # NOTE: Stage 1 is deterministic Python (no LLM). The former unused
@@ -41,6 +42,9 @@ class FactFindingAgent:
         self.enable_enrichment = enable_enrichment
         self.include_severity = include_severity
         self.prompt_guard = prompt_guard or PromptGuard()
+        # integrations.scanner_allowlist.ScannerAllowlist (possibly behind the benchmark's
+        # pseudonymizing proxy); checks T1046 scans against the playbook allowlist.
+        self.scanner_allowlist = scanner_allowlist
         self.enrichment_injections: List[str] = []
         # Host name after enrichment, kept for the agentic investigator.
         self.last_resolved_host: Optional[str] = None
@@ -69,6 +73,10 @@ class FactFindingAgent:
                 host_name, note = self._resolve_host(alert)
                 evidence.append(note)
                 host_name = self._clean(host_name, "enrichment.host_name")
+
+            allowlist_note = self._check_scanner_allowlist(alert)
+            if allowlist_note:
+                evidence.append(allowlist_note)
 
             if self.enrichment_injections:
                 evidence.append(
@@ -113,6 +121,30 @@ class FactFindingAgent:
         if hits:
             self.enrichment_injections.extend(f"{label}:{h}" for h in hits)
         return clean
+
+    def _check_scanner_allowlist(self, alert: SecurityAlert) -> Optional[str]:
+        """
+        Playbook PB-T1046 Step 4 as facts: for a network-scan alert, report each
+        allowlist condition separately. Only T1046 alerts, since the allowlist
+        describes authorized scanning, not other network activity.
+        """
+        net = alert.network_context
+        if not self.scanner_allowlist or not str(alert.rule_id or "").startswith("T1046"):
+            return None
+        if not net or not net.source_ip:
+            return "Authorized-scanner check (PB-T1046 allowlist): not possible, the alert carries no source IP."
+        from integrations.scanner_allowlist import format_allowlist_evidence
+        try:
+            result = self.scanner_allowlist.evaluate(
+                source_ip=net.source_ip,
+                destination_ip=net.destination_ip,
+                destination_port=net.destination_port,
+                timestamp=alert.timestamp,
+            )
+        except Exception as e:  # enrichment must never break the pipeline
+            logger.warning(f"Scanner allowlist check failed: {e}")
+            return "Authorized-scanner check (PB-T1046 allowlist): check failed (no result, not 'unauthorized')."
+        return format_allowlist_evidence(result)
 
     def _resolve_parent_process(self, alert: SecurityAlert) -> Tuple[Optional[Dict[str, Any]], str]:
         """

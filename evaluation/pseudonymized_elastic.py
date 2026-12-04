@@ -7,7 +7,8 @@ benchmark alert with pseudonyms ("benchmark-host", "benchmark-user",
 identities. Enrichment, however, has to query Elasticsearch with the REAL
 identities, or every lookup silently finds nothing.
 
-This wrapper sits between the agents and the real ElasticClient:
+This wrapper sits between the agents and the real ElasticClient (or any
+other enrichment source keyed on identities, e.g. the scanner allowlist):
 - arguments going to Elastic are translated pseudonym -> real value;
 - every string coming back is translated real value -> pseudonym, so the
   LLM never sees the real identity through enrichment either.
@@ -20,7 +21,8 @@ from typing import Any, Dict, List, Optional
 
 
 class PseudonymizedElasticClient:
-    ARG_KINDS = {"host_name": "hosts", "user_name": "users", "ip": "ips"}
+    ARG_KINDS = {"host_name": "hosts", "user_name": "users", "ip": "ips",
+                 "source_ip": "ips", "destination_ip": "ips"}
 
     def __init__(self, inner):
         self.inner = inner
@@ -90,5 +92,8 @@ class PseudonymizedElasticClient:
         return self._call("get_user_logons", *args, **kwargs)
 
     def __getattr__(self, name):
-        # anything else (ping, get_alert_by_id, ...) passes straight through
-        return getattr(self.inner, name)
+        # Any other method is translated the same way; plain attributes pass through.
+        attr = getattr(self.inner, name)
+        if callable(attr):
+            return lambda *args, **kwargs: self._call(name, *args, **kwargs)
+        return attr

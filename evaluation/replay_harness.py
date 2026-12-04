@@ -123,13 +123,25 @@ class ReplayHarness:
         # Enrichment must query Elastic with the REAL identities even though the
         # benchmark alert (and therefore the LLM) only sees pseudonyms.
         self.elastic_proxy: Optional[PseudonymizedElasticClient] = None
+        inner_elastic = None
         if self.elastic_url:
             from integrations.elastic_client import ElasticClient
-            self.elastic_proxy = PseudonymizedElasticClient(ElasticClient(
+            inner_elastic = ElasticClient(
                 host=self.elastic_url,
                 api_key=self.elastic_api_key or "",
                 verify_ssl=self.elastic_verify_ssl,
-            ))
+            )
+            self.elastic_proxy = PseudonymizedElasticClient(inner_elastic)
+
+        # The T1046 allowlist is checked on real IPs (and the real hostname via the
+        # unproxied client); the proxy translates the alert's pseudonymized IPs back.
+        from integrations.scanner_allowlist import ScannerAllowlist
+        allowlist = ScannerAllowlist.from_playbook(
+            os.path.join("playbooks", "PB-T1046-network-scan.md"), host_resolver=inner_elastic
+        )
+        self.allowlist_proxy: Optional[PseudonymizedElasticClient] = (
+            PseudonymizedElasticClient(allowlist) if allowlist else None
+        )
 
         if orchestrator is not None:
             self.orchestrator = orchestrator
@@ -142,6 +154,7 @@ class ReplayHarness:
                 elastic_client=self.elastic_proxy,
                 fact_finding_mode=fact_finding_mode,
                 max_investigation_steps=max_investigation_steps,
+                scanner_allowlist=self.allowlist_proxy,
             )
 
     @property
@@ -160,6 +173,7 @@ class ReplayHarness:
         elastic_client: Optional[Any] = None,
         fact_finding_mode: str = "deterministic",
         max_investigation_steps: int = 5,
+        scanner_allowlist: Optional[Any] = None,
     ) -> TriageOrchestrator:
         """Instantiates the appropriate orchestrator configuration for the chosen mode."""
         if mode not in ("heuristic", "llm_no_rag", "llm_rag"):
@@ -176,6 +190,8 @@ class ReplayHarness:
             elastic_client=elastic_client,
             fact_finding_mode=fact_finding_mode,
             max_investigation_steps=max_investigation_steps,
+            scanner_allowlist=scanner_allowlist,
+            load_scanner_allowlist=False,  # only the harness' proxied allowlist, never raw IPs
         )
 
     @classmethod
@@ -258,8 +274,9 @@ class ReplayHarness:
                 identity: Dict[str, Dict[str, str]] = {}
                 if self.sanitize_label_leakage:
                     alert_data, identity = self._sanitize_with_identity(alert_data)
-                if self.elastic_proxy is not None:
-                    self.elastic_proxy.set_identity(identity)
+                for proxy in (self.elastic_proxy, self.allowlist_proxy):
+                    if proxy is not None:
+                        proxy.set_identity(identity)
                 pipeline_res = self.orchestrator.run_pipeline(alert_data)
                 trace = pipeline_res.fact_finding.investigation_trace or []
                 actual_decision = pipeline_res.verdict.decision.value

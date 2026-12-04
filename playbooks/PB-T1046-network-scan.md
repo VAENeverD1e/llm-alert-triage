@@ -116,10 +116,17 @@ Example entries (format only, replace with your own):
 | Qualys agent | `<qualys_appliance>`| `<qualys_host>`   | Vuln Mgmt      | Daily 22:00–02:00    | Workstation VLANs / top-1000    | `<CHG-xxxx>`  |
 
 ### Authorized scanners / monitoring
-| IP | Role | Scanner | Owner | Time (UTC) |
-|---|---|---|---|---|
-| 192.168.75.11 | Inventory & monitoring | nmap (cron), health-check | IT-Ops | Everyday 19:00–21:00; health-check 24/7 |
-| 192.168.75.1  | Vulnerability scanner | Nessus Essentials | IT-Sec | 19:00–21:00 |
+
+This is the allowlist for this lab. Stage 1 enrichment reads this table
+(one row per authorized activity) and reports, for each condition
+separately, whether a scan matches it; it never decides the verdict.
+
+| Scanner | Source IP | Hostname | Owner | Allowed window (UTC) | Allowed targets | Allowed ports |
+|---|---|---|---|---|---|---|
+| Inventory scan (nmap, cron) | 192.168.75.11 | elk-siem | IT-Ops | Daily 19:00–21:00 | 192.168.75.0/24 | 1-1024 |
+| Health-check script | 192.168.75.11 | elk-siem | IT-Ops | 24/7 | 192.168.75.12 | 445, 3389 |
+
+The victim workstation (192.168.75.12) is never an authorized scanner.
 
 Treat the scan as authorized **only if every column matches**:
 
@@ -154,7 +161,7 @@ NOT rule.name: *SCAN*
 **Treat as TRUE POSITIVE if any of the following:**
 
 - Source IP is not a recognized authorized scanner
-- - The scan occurs outside business hours and outside any documented maintenance window, or during an incident
+- The scan occurs outside business hours and outside any documented maintenance window, or during an incident
 - The scan targets sensitive ports: 445 (SMB), 3389 (RDP),
   22 (SSH), 5985/5986 (WinRM) - lateral movement vectors
 - The scan targets the Domain Controller IP
