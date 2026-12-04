@@ -17,6 +17,7 @@ from agent.schemas.triage_schema import (
 )
 from agent.security.prompt_guard import PromptGuard, PromptGuardResult
 from agent.fact_finding.collector import FactFindingAgent
+from agent.fact_finding.agentic import AgenticFactFindingAgent
 from agent.verdict.evaluator import VerdictAgent
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -40,6 +41,10 @@ class TriageOrchestrator:
         confidence_threshold_escalate: float = 0.70,
         confidence_threshold_close: float = 0.85,
         temperature: float = 0.1,
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
+        seed: Optional[int] = None,
+        scanner_allowlist: Optional[Any] = None,
     ):
         self.elastic_client = elastic_client
         self.playbook_retriever = playbook_retriever
@@ -52,7 +57,27 @@ class TriageOrchestrator:
             enable_enrichment=enable_enrichment,
             include_severity=include_severity,
             prompt_guard=self.prompt_guard,
+            scanner_allowlist=scanner_allowlist,
         )
+        self.fact_finding_mode = "deterministic"
+        if fact_finding_mode == "agentic":
+            if not enable_enrichment:
+                logger.warning("fact_finding_mode=agentic ignored: enrichment is disabled (ablation mode).")
+            elif not (ollama_client and elastic_client):
+                logger.warning("fact_finding_mode=agentic needs both an LLM and an Elastic client; using deterministic.")
+            else:
+                self.fact_finder = AgenticFactFindingAgent(
+                    llm_client=ollama_client,
+                    elastic_client=elastic_client,
+                    baseline=self.fact_finder,
+                    prompt_guard=self.prompt_guard,
+                    max_steps=max_investigation_steps,
+                    temperature=temperature,
+                    seed=seed,
+                )
+                self.fact_finding_mode = "agentic"
+        elif fact_finding_mode != "deterministic":
+            raise ValueError(f"Unknown fact_finding_mode: {fact_finding_mode!r}")
         self.verdict_agent = VerdictAgent(
             playbook_retriever=playbook_retriever,
             ollama_client=ollama_client,
@@ -85,6 +110,10 @@ class TriageOrchestrator:
         ollama_timeout: Optional[float] = None,
         temperature: float = 0.1,
         seed: Optional[int] = 42,
+        fact_finding_mode: str = "deterministic",
+        max_investigation_steps: int = 5,
+        scanner_allowlist: Optional[Any] = None,
+        load_scanner_allowlist: bool = True,
     ) -> "TriageOrchestrator":
         """
         Factory method to instantiate a fully configured orchestrator with local RAG, Ollama client,
@@ -113,6 +142,13 @@ class TriageOrchestrator:
                 verify_ssl=elastic_verify_ssl,
             )
 
+        if scanner_allowlist is None and load_scanner_allowlist and enable_enrichment:
+            from integrations.scanner_allowlist import ScannerAllowlist
+            import os
+            scanner_allowlist = ScannerAllowlist.from_playbook(
+                os.path.join(playbooks_dir, "PB-T1046-network-scan.md"), host_resolver=es_client
+            )
+
         forwarder = discord_forwarder
         if forwarder is None and discord_webhook_url:
             forwarder = DiscordForwarder(webhook_url=discord_webhook_url)
@@ -127,6 +163,10 @@ class TriageOrchestrator:
             confidence_threshold_escalate=confidence_threshold_escalate,
             confidence_threshold_close=confidence_threshold_close,
             temperature=temperature,
+            fact_finding_mode=fact_finding_mode,
+            max_investigation_steps=max_investigation_steps,
+            seed=seed,
+            scanner_allowlist=scanner_allowlist,
         )
 
     def run_pipeline(self, alert_data: Dict[str, Any]) -> TriagePipelineResult:

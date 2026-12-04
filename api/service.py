@@ -131,6 +131,8 @@ class TriageService:
             ollama_host=self.config.ollama_host,
             ollama_timeout=self.config.ollama_timeout,
             temperature=self.config.ollama_temperature,
+            fact_finding_mode=self.config.fact_finding_mode,
+            max_investigation_steps=self.config.fact_finding_max_steps,
         )
 
         # Sequential Background Queue & Single Worker Thread

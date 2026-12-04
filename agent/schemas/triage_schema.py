@@ -342,6 +342,11 @@ class FactFindingOutput(BaseModel):
     timeline: List[Dict[str, str]] = Field(default_factory=list)
     has_anomalous_parent_process: bool = False
     evidence_extracted: List[str] = Field(default_factory=list)
+    # "deterministic" = fixed Python enrichment only; "agentic" = deterministic
+    # baseline plus an LLM-driven tool-calling investigation.
+    fact_finding_mode: Literal["deterministic", "agentic"] = "deterministic"
+    # Agentic mode only: one entry per investigation step (tool, args, status).
+    investigation_trace: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 VerdictSource = Literal["llm", "heuristic", "heuristic_fallback", "error_fallback"]

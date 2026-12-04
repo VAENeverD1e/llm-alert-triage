@@ -99,11 +99,48 @@ Group by `destination.ip` and `destination.port`.
 
 **Step 4 - Establish whether the scan is authorized**
 
-Check your authorized scanner list:
+Check the source against the authorized scanner allowlist below. The
+allowlist is maintained per environment by the security team: fill in
+the real values for your network and keep it in sync with the
+detection rule exception list (see Containment → authorized scanner).
 
-- Is the source IP a known vulnerability scanner (Nessus, Qualys)?
-- Was a scan authorized in the change management system for this date?
-- Is the source IP a security team workstation?
+| Scanner      | Source IP / CIDR    | Hostname          | Owner          | Allowed window       | Allowed scope (targets / ports) | Change ticket |
+|--------------|---------------------|-------------------|----------------|----------------------|---------------------------------|---------------|
+| `<tool>`     | `<ip_or_cidr>`      | `<hostname>`      | `<team/owner>` | `<days, hh:mm–hh:mm>`| `<subnets>` / `<ports>`         | `<ticket_id>` |
+
+Example entries (format only, replace with your own):
+
+| Scanner      | Source IP / CIDR    | Hostname          | Owner          | Allowed window       | Allowed scope (targets / ports) | Change ticket |
+|--------------|---------------------|-------------------|----------------|----------------------|---------------------------------|---------------|
+| Nessus       | `<vuln_scan_subnet>`| `<nessus_host>`   | Vuln Mgmt      | Sun 01:00–05:00      | All server VLANs / all          | `<CHG-xxxx>`  |
+| Qualys agent | `<qualys_appliance>`| `<qualys_host>`   | Vuln Mgmt      | Daily 22:00–02:00    | Workstation VLANs / top-1000    | `<CHG-xxxx>`  |
+
+### Authorized scanners / monitoring
+
+This is the allowlist for this lab. Stage 1 enrichment reads this table
+(one row per authorized activity) and reports, for each condition
+separately, whether a scan matches it; it never decides the verdict.
+
+| Scanner | Source IP | Hostname | Owner | Allowed window (UTC) | Allowed targets | Allowed ports |
+|---|---|---|---|---|---|---|
+| Inventory scan (nmap, cron) | 192.168.75.11 | elk-siem | IT-Ops | Daily 19:00–21:00 | 192.168.75.0/24 | 1-1024 |
+| Health-check script | 192.168.75.11 | elk-siem | IT-Ops | 24/7 | 192.168.75.12 | 445, 3389 |
+
+The victim workstation (192.168.75.12) is never an authorized scanner.
+
+Treat the scan as authorized **only if every column matches**:
+
+- The source IP (or CIDR) **and** the hostname are on the allowlist -
+  an allowlisted IP running from an unexpected hostname is suspicious.
+- The alert timestamp falls inside the allowed window, or a change
+  ticket in the change management system covers this date.
+- The destinations and ports stay within the documented scope.
+- The scanning process (Step 2) is the expected tool for that entry,
+  not an ad-hoc `nmap`/`python` run on the scanner host.
+
+If the source is not on the allowlist, check whether it is a security
+team workstation with an approved ad-hoc scan request; otherwise treat
+it as unauthorized and continue to Step 5.
 
 **Step 5 - Check for follow-on activity**
 
@@ -124,7 +161,7 @@ NOT rule.name: *SCAN*
 **Treat as TRUE POSITIVE if any of the following:**
 
 - Source IP is not a recognized authorized scanner
-- The scan occurs outside business hours or during an incident
+- The scan occurs outside business hours and outside any documented maintenance window, or during an incident
 - The scan targets sensitive ports: 445 (SMB), 3389 (RDP),
   22 (SSH), 5985/5986 (WinRM) - lateral movement vectors
 - The scan targets the Domain Controller IP

@@ -27,7 +27,20 @@ import requests
 logger = logging.getLogger(__name__)
 
 DEFAULT_INDEX = "logs-*"
-    
+
+# Windows event codes are not unique across channels: in the lab cluster
+# event.code "1" and "3" also occur in system.system / system.application.
+# Every Sysmon query is therefore pinned to the Sysmon dataset.
+SYSMON_DATASET = "windows.sysmon_operational"
+SECURITY_DATASET = "system.security"
+LOGON_EVENT_CODES = ["4624", "4625", "4648"]
+MAX_TOOL_RESULTS = 25
+
+
+class ElasticQueryError(Exception):
+    """Raised by the investigation tools when a query fails (as opposed to finding nothing)."""
+
+
 def _parse_timestamp(timestamp: str) -> Optional[datetime]:
     if not timestamp:
         return None
@@ -73,12 +86,12 @@ class ElasticClient:
 
     # ── Low-level search helper ─────────────────────────────────────────
 
-    def _search(self, query: Dict[str, Any], index: str = DEFAULT_INDEX) -> List[Dict[str, Any]]:
+    def _search_checked(self, query: Dict[str, Any], index: str = DEFAULT_INDEX) -> List[Dict[str, Any]]:
         """
-        Runs a raw ES query and returns the hit list. Never raises: on any
-        transport/HTTP error it logs a warning and returns [] so callers
-        can treat "query failed" and "query found nothing" the same way
-        (both resolve to None for the enrichment field).
+        Runs a raw ES query and returns the hit list. Raises ElasticQueryError
+        on any transport/HTTP/decoding error, so callers that must tell
+        "query failed" apart from "query found nothing" (the agentic
+        investigator) can do so.
         """
         url = f"{self.host}/{index}/_search"
         headers = {"Content-Type": "application/json"}
@@ -92,8 +105,20 @@ class ElasticClient:
             resp = requests.post(url, **request_options)
             resp.raise_for_status()
             return resp.json().get("hits", {}).get("hits", [])
-        except requests.exceptions.RequestException as e:
-            logger.warning(f"Elastic enrichment query failed against {url}: {e}")
+        except (requests.exceptions.RequestException, ValueError) as e:
+            raise ElasticQueryError(f"query against {url} failed: {e}") from e
+
+    def _search(self, query: Dict[str, Any], index: str = DEFAULT_INDEX) -> List[Dict[str, Any]]:
+        """
+        Lenient variant used by the deterministic enrichment: never raises.
+        On error it logs a warning and returns [] so callers can treat
+        "query failed" and "query found nothing" the same way (both resolve
+        to None for the enrichment field).
+        """
+        try:
+            return self._search_checked(query, index=index)
+        except ElasticQueryError as e:
+            logger.warning(f"Elastic enrichment query failed: {e}")
             return []
 
     def ping(self) -> bool:
@@ -181,7 +206,10 @@ class ElasticClient:
         Returns None (never raises) if nothing matches, if the matched
         record has no parent recorded, or if the query itself fails.
         """
-        must: List[Dict[str, Any]] = [{"term": {"event.code": "1"}}]
+        must: List[Dict[str, Any]] = [
+            {"term": {"event.code": "1"}},
+            {"term": {"event.dataset": SYSMON_DATASET}},
+        ]
 
         if entity_id:
             must.append({"term": {"process.entity_id": entity_id}})
@@ -255,6 +283,219 @@ class ElasticClient:
         if not hits:
             return None
         return hits[0].get("_source", {}).get("host", {}).get("name")
+
+    # ── Investigation tools (used by the agentic Fact-Finding Agent) ──
+    #
+    # Unlike the enrichment methods above, these raise ElasticQueryError
+    # when the query fails and return [] only when nothing matched, so the
+    # agent never mistakes an outage for "no activity". Every query is
+    # read-only, built here from fixed templates (the LLM only supplies
+    # parameter values), scoped to one host/process/user plus a time
+    # window, and capped at MAX_TOOL_RESULTS hits.
+
+    @staticmethod
+    def _required_window(timestamp: Optional[str], window_minutes: int) -> Tuple[str, str]:
+        window = _time_window(timestamp or "", window_minutes)
+        if window is None:
+            raise ValueError("a parseable alert timestamp is required to scope this query")
+        return window
+
+    @staticmethod
+    def _size(size: int) -> int:
+        return max(1, min(int(size), MAX_TOOL_RESULTS))
+
+    def get_child_processes(
+        self,
+        host_name: str,
+        timestamp: str,
+        entity_id: Optional[str] = None,
+        pid: Optional[int] = None,
+        window_minutes: int = 10,
+        size: int = 10,
+    ) -> List[Dict[str, Any]]:
+        """Processes created (Sysmon Event ID 1) by the given parent process on one host."""
+        if not host_name:
+            raise ValueError("host_name is required")
+        if not entity_id and pid is None:
+            raise ValueError("entity_id or pid of the parent process is required")
+        start, end = self._required_window(timestamp, window_minutes)
+        parent_clause = (
+            {"term": {"process.parent.entity_id": entity_id}}
+            if entity_id
+            else {"term": {"process.parent.pid": pid}}
+        )
+        query = {
+            "query": {"bool": {"filter": [
+                {"term": {"event.dataset": SYSMON_DATASET}},
+                {"term": {"event.code": "1"}},
+                {"term": {"host.name": host_name}},
+                parent_clause,
+                {"range": {"@timestamp": {"gte": start, "lte": end}}},
+            ]}},
+            "sort": [{"@timestamp": {"order": "asc"}}],
+            "size": self._size(size),
+            "_source": ["@timestamp", "process.name", "process.executable", "process.command_line",
+                        "process.pid", "process.entity_id", "user.name"],
+        }
+        results = []
+        for hit in self._search_checked(query):
+            src = hit.get("_source", {})
+            proc = src.get("process", {})
+            results.append({
+                "timestamp": src.get("@timestamp"),
+                "name": proc.get("name"),
+                "executable": proc.get("executable"),
+                "command_line": proc.get("command_line"),
+                "pid": proc.get("pid"),
+                "entity_id": proc.get("entity_id"),
+                "user": (src.get("user") or {}).get("name"),
+            })
+        return results
+
+    def get_network_connections(
+        self,
+        host_name: str,
+        timestamp: str,
+        entity_id: Optional[str] = None,
+        window_minutes: int = 10,
+        size: int = 10,
+    ) -> List[Dict[str, Any]]:
+        """Sysmon Event ID 3 network connections on one host, optionally for one process."""
+        if not host_name:
+            raise ValueError("host_name is required")
+        start, end = self._required_window(timestamp, window_minutes)
+        filters: List[Dict[str, Any]] = [
+            {"term": {"event.dataset": SYSMON_DATASET}},
+            {"term": {"event.code": "3"}},
+            {"term": {"host.name": host_name}},
+            {"range": {"@timestamp": {"gte": start, "lte": end}}},
+        ]
+        if entity_id:
+            filters.append({"term": {"process.entity_id": entity_id}})
+        query = {
+            "query": {"bool": {"filter": filters}},
+            "sort": [{"@timestamp": {"order": "asc"}}],
+            "size": self._size(size),
+            "_source": ["@timestamp", "process.name", "process.pid", "process.entity_id",
+                        "source.ip", "source.port", "destination.ip", "destination.port",
+                        "network.transport", "network.direction"],
+        }
+        results = []
+        for hit in self._search_checked(query):
+            src = hit.get("_source", {})
+            source, dest, net = src.get("source") or {}, src.get("destination") or {}, src.get("network") or {}
+            results.append({
+                "timestamp": src.get("@timestamp"),
+                "process": (src.get("process") or {}).get("name"),
+                "source": f"{source.get('ip')}:{source.get('port')}",
+                "destination_ip": dest.get("ip"),
+                "destination_port": dest.get("port"),
+                "transport": net.get("transport"),
+                "direction": net.get("direction"),
+            })
+        return results
+
+    def get_host_timeline(
+        self,
+        host_name: str,
+        timestamp: str,
+        window_minutes: int = 5,
+        size: int = 20,
+    ) -> List[Dict[str, Any]]:
+        """
+        Compact chronological list of Sysmon events on one host, centred on
+        the alert: the events closest before it and closest after it (half
+        the budget each), so a busy host cannot push the alert moment out of
+        the result set.
+        """
+        if not host_name:
+            raise ValueError("host_name is required")
+        start, end = self._required_window(timestamp, window_minutes)
+        centre = _parse_timestamp(timestamp).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        total = self._size(size)
+        source_fields = ["@timestamp", "event.code", "event.action", "process.name", "process.command_line",
+                         "destination.ip", "destination.port", "file.path", "registry.path", "dns.question.name"]
+
+        def half(range_clause: Dict[str, Any], order: str, n: int) -> List[Dict[str, Any]]:
+            return self._search_checked({
+                "query": {"bool": {"filter": [
+                    {"term": {"event.dataset": SYSMON_DATASET}},
+                    {"term": {"host.name": host_name}},
+                    {"range": {"@timestamp": range_clause}},
+                ]}},
+                "sort": [{"@timestamp": {"order": order}}],
+                "size": n,
+                "_source": source_fields,
+            })
+
+        before = half({"gte": start, "lt": centre}, "desc", total // 2 or 1)
+        after = half({"gte": centre, "lte": end}, "asc", total - (total // 2 or 1) or 1)
+        results = []
+        for hit in list(reversed(before)) + after:
+            src = hit.get("_source", {})
+            event, proc = src.get("event") or {}, src.get("process") or {}
+            dest = src.get("destination") or {}
+            target = (
+                (src.get("file") or {}).get("path")
+                or (src.get("registry") or {}).get("path")
+                or ((src.get("dns") or {}).get("question") or {}).get("name")
+                or (f"{dest.get('ip')}:{dest.get('port')}" if dest.get("ip") else None)
+            )
+            results.append({
+                "timestamp": src.get("@timestamp"),
+                "event_code": event.get("code"),
+                "action": event.get("action"),
+                "process": proc.get("name"),
+                "command_line": proc.get("command_line"),
+                "target": target,
+            })
+        return results
+
+    def get_user_logons(
+        self,
+        user_name: str,
+        timestamp: str,
+        host_name: Optional[str] = None,
+        window_minutes: int = 60,
+        size: int = 10,
+    ) -> List[Dict[str, Any]]:
+        """Windows Security logon events (4624 success, 4625 failure, 4648 explicit credentials) for one user."""
+        if not user_name:
+            raise ValueError("user_name is required")
+        start, end = self._required_window(timestamp, window_minutes)
+        filters: List[Dict[str, Any]] = [
+            {"term": {"event.dataset": SECURITY_DATASET}},
+            {"terms": {"event.code": LOGON_EVENT_CODES}},
+            {"bool": {"should": [
+                {"term": {"user.name": user_name}},
+                {"term": {"winlog.event_data.TargetUserName": user_name}},
+            ], "minimum_should_match": 1}},
+            {"range": {"@timestamp": {"gte": start, "lte": end}}},
+        ]
+        if host_name:
+            filters.append({"term": {"host.name": host_name}})
+        query = {
+            "query": {"bool": {"filter": filters}},
+            "sort": [{"@timestamp": {"order": "asc"}}],
+            "size": self._size(size),
+            "_source": ["@timestamp", "event.code", "event.outcome", "host.name", "source.ip",
+                        "winlog.logon.type", "winlog.event_data.LogonType", "winlog.event_data.LogonProcessName"],
+        }
+        results = []
+        for hit in self._search_checked(query):
+            src = hit.get("_source", {})
+            winlog = src.get("winlog") or {}
+            event_data = winlog.get("event_data") or {}
+            results.append({
+                "timestamp": src.get("@timestamp"),
+                "event_code": (src.get("event") or {}).get("code"),
+                "outcome": (src.get("event") or {}).get("outcome"),
+                "host": (src.get("host") or {}).get("name"),
+                "source_ip": (src.get("source") or {}).get("ip"),
+                "logon_type": (winlog.get("logon") or {}).get("type") or event_data.get("LogonType"),
+                "logon_process": event_data.get("LogonProcessName"),
+            })
+        return results
 
     # ── Original mock methods (kept for orchestrator demo / backwards compat) ──
 
