@@ -115,6 +115,12 @@ Example entries (format only, replace with your own):
 | Nessus       | `<vuln_scan_subnet>`| `<nessus_host>`   | Vuln Mgmt      | Sun 01:00–05:00      | All server VLANs / all          | `<CHG-xxxx>`  |
 | Qualys agent | `<qualys_appliance>`| `<qualys_host>`   | Vuln Mgmt      | Daily 22:00–02:00    | Workstation VLANs / top-1000    | `<CHG-xxxx>`  |
 
+### Authorized scanners / monitoring
+| IP | Role | Scanner | Owner | Time (UTC) |
+|---|---|---|---|---|
+| 192.168.75.11 | Inventory & monitoring | nmap (cron), health-check | IT-Ops | Everyday 19:00–21:00; health-check 24/7 |
+| 192.168.75.1  | Vulnerability scanner | Nessus Essentials | IT-Sec | 19:00–21:00 |
+
 Treat the scan as authorized **only if every column matches**:
 
 - The source IP (or CIDR) **and** the hostname are on the allowlist -
@@ -148,7 +154,7 @@ NOT rule.name: *SCAN*
 **Treat as TRUE POSITIVE if any of the following:**
 
 - Source IP is not a recognized authorized scanner
-- The scan occurs outside business hours or during an incident
+- - The scan occurs outside business hours and outside any documented maintenance window, or during an incident
 - The scan targets sensitive ports: 445 (SMB), 3389 (RDP),
   22 (SSH), 5985/5986 (WinRM) - lateral movement vectors
 - The scan targets the Domain Controller IP
