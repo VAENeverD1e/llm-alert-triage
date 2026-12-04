@@ -46,8 +46,19 @@ ABLATION_CONFIG_IDS = [c["config_id"] for c in ABLATION_CONFIGS]
 
 # Settings that must match for a run to be resumed or for configurations to share one table.
 _RESUME_KEYS = ("mode", "model_name", "enable_enrichment", "include_severity", "sanitize_label_leakage",
-                "fact_finding_mode", "max_investigation_steps", "ground_truth_sha256")
-_SHARED_KEYS = ("model_name", "include_severity", "sanitize_label_leakage", "ground_truth_sha256")
+                "fact_finding_mode", "max_investigation_steps", "ground_truth_sha256", "split")
+_SHARED_KEYS = ("model_name", "include_severity", "sanitize_label_leakage", "ground_truth_sha256", "split")
+SPLITS = ("dev", "holdout")
+
+
+def _guard_holdout(ground_truth_path: str, split: Optional[str]) -> None:
+    """The holdout set may only be scored once the pipeline is frozen (FREEZE_COMMIT set)."""
+    touches_holdout = split == "holdout" or "holdout" in os.path.basename(ground_truth_path or "").lower()
+    if touches_holdout and not os.getenv("FREEZE_COMMIT", "").strip():
+        raise RuntimeError(
+            "Refusing to evaluate the holdout set: FREEZE_COMMIT is empty. Set it to the commit hash "
+            "the pipeline was frozen at (P5) before scoring holdout."
+        )
 
 
 def _sha256_of(path: str) -> Optional[str]:
@@ -227,13 +238,19 @@ class ReplayHarness:
     def run_ground_truth_eval(
         self,
         ground_truth_path: str = "data/ground_truth.jsonl",
-        save_results: bool = True
+        save_results: bool = True,
+        split: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Loads ground truth scenarios and records pipeline decision outputs against expected labels.
         Returns a dictionary containing evaluation results, metrics, and execution metadata.
+        ``split`` keeps only ground-truth rows whose ``split`` field equals it (dev/holdout).
         """
+        if split is not None and split not in SPLITS:
+            raise ValueError(f"split must be one of {SPLITS}")
+        _guard_holdout(ground_truth_path, split)
         results: List[Dict[str, Any]] = []
+        skipped_other_split = 0
         logger.info(f"[{self.mode_label.upper()}] Loading evaluation dataset from {ground_truth_path}...")
 
         if not os.path.exists(ground_truth_path):
@@ -251,6 +268,9 @@ class ReplayHarness:
                 if not raw_line:
                     continue
                 item = json.loads(raw_line)
+                if split is not None and item.get("split") != split:
+                    skipped_other_split += 1
+                    continue
 
                 alert_data = None
                 file_path = item.get("file_path")
@@ -289,6 +309,7 @@ class ReplayHarness:
                     "technique_id": item.get("technique_id", pipeline_res.alert.rule_id),
                     "technique_name": item.get("technique_name", pipeline_res.alert.rule_name),
                     "scenario_type": item.get("scenario_type", "unknown"),
+                    "split": item.get("split"),
                     "expected": expected_verdict,
                     "actual": actual_decision,
                     "match": is_match,
@@ -309,8 +330,15 @@ class ReplayHarness:
                 }
                 results.append(record)
 
+        if split is not None:
+            logger.info(f"Split '{split}': {len(results)} alert(s) kept, {skipped_other_split} from other splits skipped.")
+            if not results:
+                logger.warning(f"No ground-truth row has split='{split}' in {ground_truth_path}.")
+
         report = {
             "mode": self.mode_label,
+            "split": split,
+            "freeze_commit": os.getenv("FREEZE_COMMIT") or None,
             "model_name": self.model_name if "llm" in self.mode else "none",
             "fact_finding_mode": getattr(self.orchestrator, "fact_finding_mode", "deterministic"),
             "max_investigation_steps": self.max_investigation_steps,
@@ -366,10 +394,16 @@ class ReplayHarness:
             ],
             "metrics_by_technique": MetricsCalculator.calculate_breakdown(results, "technique_id"),
             "metrics_by_scenario_type": MetricsCalculator.calculate_breakdown(results, "scenario_type"),
+            **({"metrics_by_split": MetricsCalculator.calculate_breakdown(results, "split")}
+               if any(r.get("split") for r in results) else {}),
         }
 
     # Fields of a raw Kibana alert that reveal analyst handling or the lab identity.
-    _RAW_DROP_PREFIXES = ("kibana.alert.workflow_", "signal.status", "signal.reason")
+    # rule.meta / rule.parameters.meta carry the Kibana URL (lab NAT address).
+    _RAW_DROP_PREFIXES = ("kibana.alert.workflow_", "signal.status", "signal.reason",
+                          "kibana.alert.rule.meta", "kibana.alert.rule.parameters.meta")
+    # Built-in accounts are not identities and appear in paths like NT AUTHORITY\SYSTEM.
+    _GENERIC_ACCOUNTS = frozenset({"system", "local service", "network service"})
     _RAW_DROP_KEYS = ("kibana.alert.reason", "kibana.alert.status")
     _HOST_PATHS = (
         ("host", "name"), ("host", "hostname"), ("agent", "name"),
@@ -381,7 +415,11 @@ class ReplayHarness:
         ("destination", "ip"), ("destination", "address"),
         ("suricata", "eve", "flow", "src_ip"), ("suricata", "eve", "flow", "dest_ip"),
         ("suricata", "eve", "src_ip"), ("suricata", "eve", "dest_ip"),
+        ("observer", "ip"), ("host", "ip"),
     )
+    # DOMAIN\user fields. SourceUser is the only real user on Sysmon Event 10 (LSASS) alerts,
+    # where winlog.user.name is just the SYSTEM account that runs Sysmon.
+    _ACCOUNT_PATHS = (("winlog", "event_data", "SourceUser"),)
 
     @staticmethod
     def _class_preserving_ip_mapper():
@@ -396,6 +434,8 @@ class ReplayHarness:
         counters = {"private": 0, "public": 0}
 
         def map_ip(value: Any) -> Any:
+            if isinstance(value, list):
+                return [map_ip(v) for v in value]
             if not isinstance(value, str) or not value:
                 return value
             if value in mapping:
@@ -449,12 +489,21 @@ class ReplayHarness:
             if isinstance(alert_block, dict):
                 for key in [k for k in alert_block if k.startswith("workflow_") or k in ("reason", "status")]:
                     alert_block.pop(key, None)
+                rule_block = alert_block.get("rule")
+                if isinstance(rule_block, dict):
+                    rule_block.pop("meta", None)
+                    if isinstance(rule_block.get("parameters"), dict):
+                        rule_block["parameters"].pop("meta", None)
+        if isinstance(src.get("kibana.alert.rule.parameters"), dict):
+            src["kibana.alert.rule.parameters"].pop("meta", None)
 
         # host.name / user.name come first in the path lists, so they win as the real identity
         for path in cls._HOST_PATHS:
             cls._set_path(src, path, cls._pseudonymizer("benchmark-host", hosts))
         for path in cls._USER_PATHS:
             cls._set_path(src, path, cls._pseudonymizer("benchmark-user", users))
+        for path in cls._ACCOUNT_PATHS:
+            cls._set_path(src, path, cls._account_pseudonymizer(users))
 
         map_ip = cls._class_preserving_ip_mapper()
         for path in cls._IP_PATHS:
@@ -467,6 +516,62 @@ class ReplayHarness:
         if isinstance(related, dict) and isinstance(related.get("user"), list):
             related["user"] = ["benchmark-user" for _ in related["user"]]
         identity["ips"] = {pseudo: real for real, pseudo in map_ip.mapping.items()}
+        cls._scrub_free_text(src, identity)
+
+    @classmethod
+    def _is_generic_account(cls, value: Any) -> bool:
+        return isinstance(value, str) and value.rsplit("\\", 1)[-1].strip().lower() in cls._GENERIC_ACCOUNTS
+
+    @classmethod
+    def _account_pseudonymizer(cls, users: Dict[str, str]):
+        """DOMAIN\\user values: built-in accounts are kept; a user already seen reuses its pseudonym."""
+        def replace(value: Any) -> Any:
+            if not isinstance(value, str) or cls._is_generic_account(value):
+                return value
+            account = value.rsplit("\\", 1)[-1].lower()
+            for pseudo, real in users.items():
+                if isinstance(real, str) and real.rsplit("\\", 1)[-1].lower() == account:
+                    return pseudo
+            users.setdefault("benchmark-source-user", value)
+            return "benchmark-source-user"
+        return replace
+
+    @classmethod
+    def _scrub_free_text(cls, doc: Any, identity: Dict[str, Dict[str, str]]) -> None:
+        """
+        Replaces the real host/user/IP values (found via the fixed paths) wherever else
+        they occur as text: message, process.working_directory, winlog.event_data.ParentUser...
+        """
+        import re
+        pairs = []
+        for group in ("hosts", "users"):
+            for pseudo, real in (identity.get(group) or {}).items():
+                if not isinstance(real, str):
+                    continue
+                # DOMAIN\user: also scrub the bare account, as in C:\Users\<user>\...
+                for term in {real, real.rsplit("\\", 1)[-1]}:
+                    if len(term) >= 3 and not cls._is_generic_account(term):
+                        pairs.append((re.compile(r"(?<![\w-])" + re.escape(term) + r"(?![\w-])", re.I), pseudo))
+        for pseudo, real in (identity.get("ips") or {}).items():
+            pairs.append((re.compile(r"(?<![\d.])" + re.escape(real) + r"(?![\d.])"), pseudo))
+        if not pairs:
+            return
+        pairs.sort(key=lambda p: -len(p[0].pattern))  # FQDN before its short name
+
+        def scrub(value: Any) -> Any:
+            if isinstance(value, str):
+                for pattern, pseudo in pairs:
+                    value = pattern.sub(pseudo, value)
+                return value
+            if isinstance(value, dict):
+                for k in value:
+                    value[k] = scrub(value[k])
+                return value
+            if isinstance(value, list):
+                return [scrub(v) for v in value]
+            return value
+
+        scrub(doc)
 
     @classmethod
     def _sanitize_benchmark_alert(cls, alert_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -575,6 +680,7 @@ class ReplayHarness:
         sanitize_label_leakage: bool = True,
         fact_finding_mode: str = "deterministic",
         max_investigation_steps: int = 5,
+        split: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Runs multiple triage modes sequentially and outputs a unified comparative benchmark table.
@@ -594,7 +700,7 @@ class ReplayHarness:
                 fact_finding_mode=fact_finding_mode,
                 max_investigation_steps=max_investigation_steps,
             )
-            report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=True)
+            report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=True, split=split)
             benchmark_results[mode] = report
 
         # Construct comparative summary
@@ -606,6 +712,7 @@ class ReplayHarness:
             "include_severity": include_severity,
             "label_leakage_sanitized": sanitize_label_leakage,
             "fact_finding_mode": fact_finding_mode,
+            "split": split,
             "metrics_comparison": {
                 mode: benchmark_results[mode]["metrics"] for mode in modes
             },
@@ -719,6 +826,7 @@ class ReplayHarness:
         resume: bool = False,
         fresh: bool = False,
         config_meta: Optional[Dict[str, Any]] = None,
+        split: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Executes K repeated benchmark evaluations for a single configuration,
@@ -742,7 +850,9 @@ class ReplayHarness:
             "max_investigation_steps": max_investigation_steps,
             "ground_truth_path": ground_truth_path,
             "ground_truth_sha256": _sha256_of(ground_truth_path),
+            "split": split,
         }
+        _guard_holdout(ground_truth_path, split)
 
         completed: List[Dict[str, Any]] = []
         started_at = datetime.now(timezone.utc).isoformat()
@@ -819,7 +929,7 @@ class ReplayHarness:
                 fact_finding_mode=fact_finding_mode,
                 max_investigation_steps=max_investigation_steps,
             )
-            report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=False)
+            report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=False, split=split)
             effective_ff = report["fact_finding_mode"]
             seed = getattr(harness.orchestrator.ollama_client, "seed", None)
             completed.append({
@@ -862,6 +972,7 @@ class ReplayHarness:
         config_ids: Optional[List[str]] = None,
         resume: bool = False,
         fresh: bool = False,
+        split: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Runs the ablation matrix (all of ABLATION_CONFIGS, or only ``config_ids``),
@@ -905,6 +1016,7 @@ class ReplayHarness:
                 resume=resume,
                 fresh=fresh,
                 config_meta={"config_id": cid, "label": cfg["label"]},
+                split=split,
             )
 
         return cls.merge_ablation_results(results_dir)
@@ -958,6 +1070,7 @@ class ReplayHarness:
             "severity_in_prompt": bool(first("include_severity")),
             "label_leakage_sanitized": first("sanitize_label_leakage"),
             "ground_truth_sha256": first("ground_truth_sha256"),
+            "split": first("split"),
             "suite_results": suite_results,
             "missing_configs": missing,
             "incomplete_configs": incomplete,
@@ -1043,6 +1156,8 @@ def main():
     parser.add_argument("--no-sanitize", action="store_true", help="Disable benchmark label-leakage sanitization (not recommended)")
     parser.add_argument("--ground-truth", default="data/ground_truth.jsonl", help="Path to ground truth dataset")
     parser.add_argument("--results-dir", default="evaluation/results", help="Directory for output results")
+    parser.add_argument("--split", choices=list(SPLITS), default=None,
+                        help="Only evaluate ground-truth rows with this split value. Holdout needs FREEZE_COMMIT set.")
     parser.add_argument(
         "--fact-finding-mode",
         choices=list(FACT_FINDING_MODES),
@@ -1095,6 +1210,7 @@ def main():
             config_ids=args.config,
             resume=args.resume,
             fresh=args.fresh,
+            split=args.split,
         )
         print(f"\n[+] Ablation summary: {len(summary['suite_results'])} configuration(s) finished. "
               f"Missing: {summary['missing_configs'] or 'none'}.")
@@ -1110,6 +1226,7 @@ def main():
             sanitize_label_leakage=sanitize,
             resume=args.resume,
             fresh=args.fresh,
+            split=args.split,
             **ff,
         )
     elif args.mode in ("compare", "all"):
@@ -1122,6 +1239,7 @@ def main():
             enable_enrichment=enable_enrichment,
             include_severity=args.include_severity,
             sanitize_label_leakage=sanitize,
+            split=args.split,
             **ff,
         )
         print(f"\n[+] Benchmark finished across {len(modes)} modes.")
@@ -1138,7 +1256,8 @@ def main():
             results_dir=args.results_dir,
             **ff,
         )
-        report = harness.run_ground_truth_eval(ground_truth_path=args.ground_truth, save_results=True)
+        report = harness.run_ground_truth_eval(ground_truth_path=args.ground_truth, save_results=True,
+                                              split=args.split)
         print(f"\n[+] Run complete for mode [{args.mode.upper()}]:")
         print(f"    - Total: {report['total_alerts']} | Matches: {report['matches']} | Mismatches: {report['mismatches']}")
         print(f"    - All alerts:     {fmt(report['metrics'])}")

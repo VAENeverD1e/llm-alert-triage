@@ -16,6 +16,7 @@ This document logs key architectural choices, trade-offs, descoped items, and de
 | ADR-006 | Three-Tier Telemetry Field Taxonomy | Proposed | Adopted | Established strict boundaries across Envelope, Technique-Specific, and Enrichment-Only fields, defining exact query obligations for the Fact-Finding Agent. |
 | ADR-007 | SIEM Detection Rule-Drift & Telemetry Ingestion | Discovered | Resolved | Resolved discrepancies between `.ndjson` rule definitions and live Kibana documents (`SourceImage` vs `process.name`, missing `user.name` in Event 10, subtechnique truncation, Suricata host blindspot). |
 | ADR-008 | Sequential Worker Queue vs Concurrent BackgroundTasks | Proposed | Adopted | Fast 202 Accepted return with a sequential FIFO queue worker to prevent local Ollama daemon crashes under concurrent alerts. |
+| ADR-009 | T1053.005 Pilot: Data-Collection Rules | Discovered | Adopted | Frozen rule revision, lower-case `host.name`, subtechnique location, identity scrubbing, alert latency and the task-name confound found during the 2026-12-04 pilot. |
 
 ---
 
@@ -84,3 +85,15 @@ This document logs key architectural choices, trade-offs, descoped items, and de
   1. **Immediate HTTP 202 Accepted:** `POST /webhook/alert` validates secret authentication and payload integrity, registers the `alert_id` in an idempotency cache, and returns HTTP 202 Accepted in under 50ms.
   2. **Single-Worker Sequential FIFO Queue:** A dedicated background daemon thread (`SequentialTriageWorker`) consumes tasks from a thread-safe `queue.Queue()`. Alerts are processed strictly one-by-one, ensuring Ollama's local compute pipeline operates at optimal throughput without memory contention or timeout drops.
   3. **Idempotency & Deduplication:** Any duplicate alert received while another is pending or recently processed is immediately recognized and acknowledged with `deduplicated: true`, preventing redundant LLM calls and eliminating duplicate Discord notification spam.
+
+---
+
+### ADR-009: T1053.005 Pilot — Data-Collection Rules (2026-12-04)
+
+* **Rule is frozen during collection.** The T1053.005 rule runs at `kibana.alert.rule.revision = 0`, `rule.version = 1`, interval 5 minutes, look-back `from: now-6m`. It is not edited while data is being collected; `scripts/export_alerts.py` prints `rule.revision` for every exported alert so a change would be visible.
+* **Subtechnique location.** `kibana.alert.rule.parameters.threat[].technique[].id` holds the parent technique (`T1053`); `T1053.005` is only in the nested `subtechnique[]` array. Filters therefore never select alerts by `technique.id`, which would miss subtechnique alerts.
+* **Host name case.** `host.name` in alerts is lower-case (`desktop-thonlnr`) while `winlog.computer_name` and `host.hostname` stay upper-case. Elasticsearch `term` filters are case-sensitive, so the export script lower-cases the host argument.
+* **Lab identity in free text.** The lab user (`victim`) also appears in `process.working_directory`, `winlog.event_data.ParentUser`, `SourceUser` and `message`, and the Kibana NAT URL appears in `kibana.alert.rule.meta` / `rule.parameters.meta`. The replay harness sanitizer removes the meta blocks and replaces every occurrence of the real host, user and IP values with their pseudonyms (`_scrub_free_text`); JSON files are never edited by hand. `scripts/check_leakage.py` verifies the result.
+* **Failed run kept on record.** Run `T1053.005-r02` produced no telemetry because the Elastic Agent was rejected with HTTP 401 (see `docs/lab-notes.md`); `T1053.005-r02b` is the re-run. Both rows stay in `collection_log.csv`.
+* **Alert latency.** `event.ingested` trails the event by about 10 s, and the alert appears about 2 min 3 s after `kibana.alert.original_time`. Waiting 6 minutes after `ended_utc` before exporting is sufficient. Export window: `started_utc − 2 min` to `ended_utc + 8 min`.
+* **Task-name confound.** Attack runs create tasks with `cmd.exe /c schtasks`, task name `spawn` and action `cmd.exe`; benign runs use meaningful names and `powershell.exe -File` actions. A model could learn to separate the classes by task name instead of by authorization. Hard case `r07` (allowlisted name, different action) tests for this, and the allowlist in `PB-T1053.005` requires name, action and schedule to match together.
