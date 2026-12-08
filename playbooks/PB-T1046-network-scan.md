@@ -123,10 +123,12 @@ separately, whether a scan matches it; it never decides the verdict.
 
 | Scanner | Source IP | Hostname | Owner | Allowed window (UTC) | Allowed targets | Allowed ports |
 |---|---|---|---|---|---|---|
-| Inventory scan (nmap, cron) | 192.168.75.11 | elk-siem | IT-Ops | Daily 19:00–21:00 | 192.168.75.0/24 | 1-1024 |
+| Inventory scan (nmap, cron) | 192.168.75.11 | elk-siem | IT-Ops | Daily 12:00–16:30 | 192.168.75.0/24 | 1-1024, 1433, 1521, 3306, 5432, 5800 |
 | Health-check script | 192.168.75.11 | elk-siem | IT-Ops | 24/7 | 192.168.75.12 | 445, 3389 |
+| DB audit (nmap -sT), CR-2026-1208 | 192.168.75.12 | desktop-thonlnr | IT-Ops | Tue 15:45–16:00 | 192.168.75.11 | 22, 1433, 3306, 5432 |
 
-The victim workstation (192.168.75.12) is never an authorized scanner.
+The victim workstation (192.168.75.12) is not a standing scanner: it is authorized only
+for the change-ticket row above, inside that row's window, targets and ports.
 
 Treat the scan as authorized **only if every column matches**:
 

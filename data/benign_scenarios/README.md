@@ -25,3 +25,13 @@ This directory contains scripted benign telemetry noise mimicking everyday enter
   - `benign_T1055.001_appv_virtualization.json` (rule excludes parent `AppVClient.exe`)
   - `benign_T1071.001_2_update_connection.json` (rule only matches destination ports 8080/4444/8888/1337)
 
+
+## Lab-collected T1046 (dev split, 2026-12-08)
+
+Raw Kibana alerts exported from the lab (`scripts/export_alerts.py`). Ground truth: `data/ground_truth_dev.jsonl`
+(`label_confidence = medium`: the PB-T1046 allowlist was amended after the runs, see `docs/decisions.md` ADR-011).
+
+| File | Run | Activity | Expected Verdict |
+|---|---|---|---|
+| `benign_T1046_b01_nmap_inventory_scan.json`, `..._2.json` | b01 | Inventory `nmap -sS` top-1000 from the allowlisted scanner 192.168.75.11 | **Close** |
+| `benign_T1046_b03_nmap_db_audit.json`, `..._2.json` | b03 | DB audit `nmap -sT` from 192.168.75.12 under CR-2026-1208 | **Close** |

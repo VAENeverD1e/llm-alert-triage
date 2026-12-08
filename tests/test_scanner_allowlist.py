@@ -13,7 +13,7 @@ from evaluation.replay_harness import ReplayHarness
 from integrations.scanner_allowlist import ScannerAllowlist, format_allowlist_evidence
 
 PLAYBOOK = "playbooks/PB-T1046-network-scan.md"
-IN_WINDOW = "2026-12-05T19:30:00Z"     # Sat 19:30 UTC
+IN_WINDOW = "2026-12-05T14:00:00Z"     # Sat 14:00 UTC
 OFF_HOURS = "2026-12-05T03:12:00Z"     # Sat 03:12 UTC
 
 
@@ -32,15 +32,24 @@ def _allowlist(host=None):
 
 def test_the_real_playbook_table_parses():
     entries = _allowlist().entries
-    assert [e.scanner for e in entries] == ["Inventory scan (nmap, cron)", "Health-check script"]
+    assert [e.scanner for e in entries] == ["Inventory scan (nmap, cron)", "Health-check script",
+                                            "DB audit (nmap -sT), CR-2026-1208"]
     assert all(not e.parse_errors for e in entries)
-    inventory, health = entries
-    assert inventory.window == (set(range(7)), 19 * 60, 21 * 60) and inventory.ports == [(1, 1024)]
+    inventory, health, audit = entries
+    assert inventory.window == (set(range(7)), 12 * 60, 16 * 60 + 30) and inventory.ports == [(1, 1024), (1433, 1433), (1521, 1521), (3306, 3306), (5432, 5432), (5800, 5800)]
     assert health.always and health.ports == [(445, 445), (3389, 3389)]
+    assert audit.window == ({1}, 15 * 60 + 45, 16 * 60) and audit.ports == [(22, 22), (1433, 1433), (3306, 3306), (5432, 5432)]
 
 
-def test_victim_is_never_an_authorized_scanner():
-    r = _allowlist().evaluate("192.168.75.12", "192.168.75.11", 80, IN_WINDOW)
+def test_victim_is_authorized_only_inside_its_change_ticket():
+    # outside the CR window or ports: allowlisted source, but nothing is cleared
+    for ts, port in ((IN_WINDOW, 80), ("2026-12-08T15:41:35Z", 1433), ("2026-12-08T15:50:22Z", 8080)):
+        r = _allowlist("desktop-thonlnr").evaluate("192.168.75.12", "192.168.75.11", port, ts)
+        assert r["source_allowlisted"] is True and r["all_conditions_met"] is False
+    ok = _allowlist("desktop-thonlnr").evaluate("192.168.75.12", "192.168.75.11", 3306, "2026-12-08T15:50:22Z")
+    assert ok["scanner"].endswith("CR-2026-1208") and ok["all_conditions_met"] is True
+    # any other host is simply not on the list
+    r = _allowlist().evaluate("192.168.75.13", "192.168.75.11", 80, IN_WINDOW)
     assert r == {"source_allowlisted": False}
     assert "NOT on the authorized scanner allowlist" in format_allowlist_evidence(r)
 
