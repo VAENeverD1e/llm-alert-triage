@@ -10,6 +10,7 @@ Runs on the host machine, from the repo root (reads ELASTIC_URL / ELASTIC_API_KE
 Window: started_utc - 2 min  ->  ended_utc + 8 min.
 """
 import glob
+import ipaddress
 import json
 import os
 import ssl
@@ -69,13 +70,19 @@ def main(argv):
     run, kind, desc, host, start, end = argv
     if kind not in ("attack", "benign"):
         sys.exit("kind must be 'attack' or 'benign'")
-    host = host.lower()                       # host.name in alerts is lower-case; term is case-sensitive
+    try:
+        ipaddress.ip_address(host)
+        host_filter = {"term": {"source.ip": host}}
+    except ValueError:
+        host_filter = {"term": {"host.name": host.lower()}}
+    print("filter:", host_filter)
+
     load_env()
     print("cluster:", es("/_cluster/health")["status"])
 
     q = {"size": 100, "sort": [{"kibana.alert.original_time": "asc"}],
          "query": {"bool": {"filter": [
-             {"term": {"host.name": host}},
+             host_filter,
              {"range": {"kibana.alert.original_time": {"gte": start, "lte": end}}}]}}}
     hits = es("/.alerts-security.alerts-default/_search", q)["hits"]["hits"]
 
@@ -119,7 +126,6 @@ def main(argv):
         print(f"{name}: rule.revision={s.get('kibana.alert.rule.revision')} technique={techniques(s)}")
     print("alert_count =", len(hits))
     print("exported_files =", ";".join(files))
-
 
 if __name__ == "__main__":
     main(sys.argv[1:])

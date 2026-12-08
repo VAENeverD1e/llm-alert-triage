@@ -1,0 +1,301 @@
+{
+  "query_index": "logs-suricata.eve-default",
+  "query": {
+    "bool": {
+      "filter": [
+        {
+          "term": {
+            "source.ip": "192.168.75.12"
+          }
+        },
+        {
+          "term": {
+            "destination.ip": "192.168.75.11"
+          }
+        },
+        {
+          "terms": {
+            "destination.port": [
+              445,
+              3389
+            ]
+          }
+        },
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "2026-12-08T15:55:29Z",
+              "lte": "2026-12-08T16:07:16Z"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "total": {
+    "value": 2,
+    "relation": "eq"
+  },
+  "hits": [
+    {
+      "_index": ".ds-logs-suricata.eve-default-2026.12.03-000001",
+      "_id": "e6NhVqIBHjy0jZjsHzFr",
+      "_score": null,
+      "_source": {
+        "agent": {
+          "name": "elk-siem",
+          "id": "7aa9e95e-09ab-4ef2-8f57-ddbfe4d95b03",
+          "type": "filebeat",
+          "ephemeral_id": "275c367b-ab9d-430d-99b0-9c410cd69f4a",
+          "version": "8.19.13"
+        },
+        "log": {
+          "file": {
+            "path": "/var/log/suricata/eve.json"
+          },
+          "offset": 24745146
+        },
+        "elastic_agent": {
+          "id": "7aa9e95e-09ab-4ef2-8f57-ddbfe4d95b03",
+          "version": "8.19.13",
+          "snapshot": false
+        },
+        "destination": {
+          "address": "192.168.75.11",
+          "port": 3389,
+          "bytes": 0,
+          "ip": "192.168.75.11",
+          "packets": 0
+        },
+        "source": {
+          "address": "192.168.75.12",
+          "port": 51219,
+          "bytes": 330,
+          "ip": "192.168.75.12",
+          "packets": 5
+        },
+        "tags": [
+          "forwarded",
+          "suricata-eve",
+          "_geoip_database_unavailable_GeoLite2-City.mmdb",
+          "_geoip_database_unavailable_GeoLite2-City.mmdb",
+          "_geoip_database_unavailable_GeoLite2-ASN.mmdb",
+          "_geoip_database_unavailable_GeoLite2-ASN.mmdb"
+        ],
+        "network": {
+          "community_id": "1:xVkbYrBvntSoPZtRI7E49AqeEDI=",
+          "bytes": 330,
+          "transport": "tcp",
+          "packets": 5
+        },
+        "observer": {
+          "hostname": "elk-siem",
+          "product": "Suricata",
+          "vendor": "OISF",
+          "ip": [
+            "192.168.31.130",
+            "fe80::20c:29ff:fe34:5005",
+            "192.168.75.11",
+            "fe80::20c:29ff:fe34:500f"
+          ],
+          "type": "ids",
+          "mac": [
+            "00-0C-29-34-50-05",
+            "00-0C-29-34-50-0F"
+          ]
+        },
+        "input": {
+          "type": "log"
+        },
+        "@timestamp": "2026-12-08T15:58:50.620Z",
+        "ecs": {
+          "version": "8.17.0"
+        },
+        "related": {
+          "ip": [
+            "192.168.75.12",
+            "192.168.75.11"
+          ]
+        },
+        "data_stream": {
+          "namespace": "default",
+          "type": "logs",
+          "dataset": "suricata.eve"
+        },
+        "suricata": {
+          "eve": {
+            "in_iface": "ens34",
+            "tcp": {
+              "tcp_flags_ts": "12",
+              "tcp_flags_tc": "00",
+              "tcp_flags": "12",
+              "ack": true,
+              "ts_max_regions": 1,
+              "syn": true,
+              "state": "syn_sent",
+              "tc_max_regions": 1
+            },
+            "event_type": "flow",
+            "flow_id": "1736335111480807",
+            "flow": {
+              "reason": "timeout",
+              "alerted": false,
+              "state": "new",
+              "age": 15
+            }
+          }
+        },
+        "event": {
+          "duration": 15046000000,
+          "agent_id_status": "verified",
+          "ingested": "2026-12-08T15:58:55Z",
+          "created": "2026-12-08T15:58:51.284Z",
+          "kind": "event",
+          "start": "2026-12-08T15:57:34.207Z",
+          "end": "2026-12-08T15:57:49.253Z",
+          "category": [
+            "network"
+          ],
+          "type": [
+            "connection",
+            "start"
+          ],
+          "dataset": "suricata.eve"
+        }
+      },
+      "sort": [
+        1796745530620
+      ]
+    },
+    {
+      "_index": ".ds-logs-suricata.eve-default-2026.12.03-000001",
+      "_id": "fKNhVqIBHjy0jZjsHzFr",
+      "_score": null,
+      "_source": {
+        "agent": {
+          "name": "elk-siem",
+          "id": "7aa9e95e-09ab-4ef2-8f57-ddbfe4d95b03",
+          "ephemeral_id": "275c367b-ab9d-430d-99b0-9c410cd69f4a",
+          "type": "filebeat",
+          "version": "8.19.13"
+        },
+        "log": {
+          "file": {
+            "path": "/var/log/suricata/eve.json"
+          },
+          "offset": 24745728
+        },
+        "elastic_agent": {
+          "id": "7aa9e95e-09ab-4ef2-8f57-ddbfe4d95b03",
+          "version": "8.19.13",
+          "snapshot": false
+        },
+        "destination": {
+          "address": "192.168.75.11",
+          "port": 445,
+          "bytes": 0,
+          "ip": "192.168.75.11",
+          "packets": 0
+        },
+        "source": {
+          "address": "192.168.75.12",
+          "port": 51218,
+          "bytes": 330,
+          "ip": "192.168.75.12",
+          "packets": 5
+        },
+        "tags": [
+          "forwarded",
+          "suricata-eve",
+          "_geoip_database_unavailable_GeoLite2-City.mmdb",
+          "_geoip_database_unavailable_GeoLite2-City.mmdb",
+          "_geoip_database_unavailable_GeoLite2-ASN.mmdb",
+          "_geoip_database_unavailable_GeoLite2-ASN.mmdb"
+        ],
+        "network": {
+          "community_id": "1:coDBxympHTkwgPiWTw5PVzvJc+E=",
+          "bytes": 330,
+          "transport": "tcp",
+          "packets": 5
+        },
+        "observer": {
+          "hostname": "elk-siem",
+          "product": "Suricata",
+          "vendor": "OISF",
+          "ip": [
+            "192.168.31.130",
+            "fe80::20c:29ff:fe34:5005",
+            "192.168.75.11",
+            "fe80::20c:29ff:fe34:500f"
+          ],
+          "type": "ids",
+          "mac": [
+            "00-0C-29-34-50-05",
+            "00-0C-29-34-50-0F"
+          ]
+        },
+        "input": {
+          "type": "log"
+        },
+        "@timestamp": "2026-12-08T15:58:51.680Z",
+        "ecs": {
+          "version": "8.17.0"
+        },
+        "related": {
+          "ip": [
+            "192.168.75.12",
+            "192.168.75.11"
+          ]
+        },
+        "data_stream": {
+          "namespace": "default",
+          "type": "logs",
+          "dataset": "suricata.eve"
+        },
+        "suricata": {
+          "eve": {
+            "in_iface": "ens34",
+            "tcp": {
+              "tcp_flags_ts": "12",
+              "tcp_flags_tc": "00",
+              "tcp_flags": "12",
+              "ack": true,
+              "ts_max_regions": 1,
+              "syn": true,
+              "state": "syn_sent",
+              "tc_max_regions": 1
+            },
+            "event_type": "flow",
+            "flow_id": "1716822199304232",
+            "flow": {
+              "reason": "timeout",
+              "alerted": false,
+              "state": "new",
+              "age": 15
+            }
+          }
+        },
+        "event": {
+          "duration": 15055000000,
+          "agent_id_status": "verified",
+          "ingested": "2026-12-08T15:58:55Z",
+          "created": "2026-12-08T15:58:52.285Z",
+          "kind": "event",
+          "start": "2026-12-08T15:57:34.006Z",
+          "end": "2026-12-08T15:57:49.061Z",
+          "category": [
+            "network"
+          ],
+          "type": [
+            "connection",
+            "start"
+          ],
+          "dataset": "suricata.eve"
+        }
+      },
+      "sort": [
+        1796745531680
+      ]
+    }
+  ]
+}

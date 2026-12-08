@@ -13,3 +13,14 @@ This directory contains scripted replay definitions for testing triage performan
 | `attack_T1071.001_2_script_outbound.json` | T1071.001 | Suspicious Script Outbound Network Connection | Sysmon Event 3 (Script interpreter socket connection) | **Escalate** |
 | `attack_T1547.001_run_key.json` | T1547.001 | Registry Run Keys / Startup Folder | Sysmon Event 13 (HKCU Run key persistence) | **Escalate** |
 
+
+## Lab-collected T1046 (dev split, 2026-12-08)
+
+Raw Kibana alerts exported from the lab (`scripts/export_alerts.py`, filter `source.ip` = 192.168.75.12). Ground truth: `data/ground_truth_dev.jsonl`. Details: `docs/decisions.md` ADR-010.
+
+| File | Run | Tool / ports | Expected Verdict |
+|---|---|---|---|
+| `attack_T1046_r02_nmap_win_db.json`, `..._db_2.json` | r02 | nmap, 1433 / 3306 alerts | **Escalate** |
+| `attack_T1046_r03_rustscan_db.json`, `..._db_2.json` | r03 | RustScan, 1433 / 3306 alerts | **Escalate** |
+
+Run r04 (subnet scan) produced no alert and has no file here; see ADR-010.
