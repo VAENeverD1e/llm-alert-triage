@@ -36,5 +36,6 @@ Details: `docs/decisions.md` ADR-012 (and ADR-009 for the collection rules).
 | `attack_T1053.005_r02b_schtasks_once_local.json` | r02b | `/sc ONCE`, task `spawn`, action `cmd.exe` | KQL `ecc7ff67` | **Escalate** |
 | `attack_T1053.005_r03_schtasks_startup.json`, `..._startup_2.json` | r03 | Atomic #1: `/sc onlogon` and `/sc onstart`, action `cmd.exe /c calc.exe` | EQL `b45f0907` | **Escalate** |
 | `attack_T1053.005_r07_schtasks_allowlisted_name_wrong_action.json` | r07 | Hard case: allowlisted name `NightlyBackup` + `DAILY`, action `C:\Users\Public\backup.ps1` (collected 2026-12-09) | EQL `b45f0907` | **Escalate** |
+| `attack_T1053.005_r04_schtasks_daily_b64_registry.json` | r04 | Manual run adapted from Atomic #7: task `SyncHelper`, `/sc daily`, action runs `IEX` on a base64 value read from a `HKCU\SOFTWARE\...` key; parent `cmd.exe` (collected 2026-12-09) | EQL `b45f0907` | **Escalate** |
 
 Run r02 produced no telemetry (agent rejected with HTTP 401), see ADR-009. `attack_T1053.005_scheduled_task.json` (top table) is an older alert from 2026-07 and is not part of the dev split.

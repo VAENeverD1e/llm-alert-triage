@@ -39,9 +39,9 @@ Raw Kibana alerts exported from the lab (`scripts/export_alerts.py`). Ground tru
 ## Lab-collected T1053.005 (dev split, 2026-12-04 / 2026-12-09)
 
 Raw Kibana alerts exported from the lab (`scripts/export_alerts.py`). Ground truth: `data/ground_truth_dev.jsonl`
-(`label_confidence = high`: each task matches one row of the PB-T1053.005 allowlist, committed in `a20666e` before the first benign run).
+(`label_confidence = high`: each task matches one row of the PB-T1053.005 allowlist; the four original rows were committed in `a20666e` before the first benign run, and the `InventoryAgent` row in `d9f3b4c` before b02).
 Two detection rules were used (KQL, then EQL after 2026-12-04T08:34:15Z); each ground-truth row records which one in `detection_rule`.
-Details: `docs/decisions.md` ADR-012.
+Details: `docs/decisions.md` ADR-012 and ADR-014 (b02).
 
 | File | Run | Activity | Rule | Expected Verdict |
 |---|---|---|---|---|
@@ -49,6 +49,7 @@ Details: `docs/decisions.md` ADR-012.
 | `benign_T1053.005_b03r2_schtasks_logon_cleanup.json` | b03_r2 | `IT-LogonCleanup`, `ONLOGON` | EQL `b45f0907` | **Close** |
 | `benign_T1053.005_b04_schtasks_logrotate.json` | b04 | `LogRotate`, `DAILY`, script under `Program Files` | EQL `b45f0907` | **Close** |
 | `benign_T1053.005_b05_schtasks_patchreboot.json` | b05 | `PatchReboot`, `ONCE` | EQL `b45f0907` | **Close** |
+| `benign_T1053.005_b02_schtasks_onstart_inventory_agent.json` | b02 | `InventoryAgent`, `ONSTART`, `/ru SYSTEM`, binary under `Program Files`; near-miss (the playbook rates `/sc onstart` High). Covers the allowlist branch only, not the installer branch (ADR-014) | EQL `b45f0907` | **Close** |
 
 The first b03 run produced no alert under the KQL rule (case-sensitive wildcard) and has no file here; see ADR-012.
 `benign_T1053.005_updater_task.json` (top table) is the older hand-written sample and is not part of the dev split.
