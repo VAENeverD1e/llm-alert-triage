@@ -10,6 +10,7 @@ import csv
 import time
 import logging
 import argparse
+import re
 from copy import deepcopy
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional
@@ -405,6 +406,15 @@ class ReplayHarness:
     # Built-in accounts are not identities and appear in paths like NT AUTHORITY\SYSTEM.
     _GENERIC_ACCOUNTS = frozenset({"system", "local service", "network service"})
     _RAW_DROP_KEYS = ("kibana.alert.reason", "kibana.alert.status")
+    # ATT&CK technique IDs in free text (a task named T1053_005_OnLogon) tell the model the label:
+    # attack runs carry them, benign ones never do. Same pattern as scripts/check_leakage.py.
+    _TECHNIQUE_ID_RE = re.compile(r"(?<![A-Za-z0-9])T1\d{3}(?:[._]\d{3})?", re.I)
+    # The rule definition and the original event keep their IDs: the rule's threat block is the
+    # pipeline's technique key and is identical for both classes (same paths as check_leakage.ALLOW_PATHS).
+    _TECHNIQUE_ID_KEEP_PATHS = ("kibana.alert.rule", ".threat", "kibana.alert.original_event")
+    # One fixed neutral word for every alert and both classes. It must not look random or like a
+    # system task name: "random-looking name" is a true-positive criterion in PB-T1053.005.
+    _TECHNIQUE_ID_REPLACEMENT = "Job"
     _HOST_PATHS = (
         ("host", "name"), ("host", "hostname"), ("agent", "name"),
         ("observer", "hostname"), ("winlog", "computer_name"),
@@ -517,6 +527,28 @@ class ReplayHarness:
             related["user"] = ["benchmark-user" for _ in related["user"]]
         identity["ips"] = {pseudo: real for real, pseudo in map_ip.mapping.items()}
         cls._scrub_free_text(src, identity)
+        cls._scrub_technique_ids(src)
+
+    @classmethod
+    def _scrub_technique_ids(cls, doc: Any, path: str = "") -> Any:
+        """
+        In place: replaces every ATT&CK technique-ID token (T1053, T1053.005, T1053_005_OnLogon)
+        with one fixed neutral word, except under the rule-definition paths. Runs at replay time
+        only; the alert files on disk are never changed.
+        """
+        if any(keep in path for keep in cls._TECHNIQUE_ID_KEEP_PATHS):
+            return doc
+        if isinstance(doc, str):
+            return cls._TECHNIQUE_ID_RE.sub(cls._TECHNIQUE_ID_REPLACEMENT, doc)
+        if isinstance(doc, dict):
+            for k in doc:
+                doc[k] = cls._scrub_technique_ids(doc[k], f"{path}.{k}")
+            return doc
+        if isinstance(doc, list):
+            for i, v in enumerate(doc):
+                doc[i] = cls._scrub_technique_ids(v, f"{path}[{i}]")
+            return doc
+        return doc
 
     @classmethod
     def _is_generic_account(cls, value: Any) -> bool:

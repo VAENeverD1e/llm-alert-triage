@@ -15,6 +15,8 @@
 > With these fixes the heuristic baseline (no severity) scores P=1.00, R=0.375, F1=0.5455 on the 16 alerts:
 > the earlier heuristic recall of 0.75 depended on the severity shortcut. LLM numbers must be re-run.
 
+> **2026-12-09 note (ADR-013): possible label leak in the legacy set.** The 8 flat benign samples in `data/ground_truth.jsonl` have `alert_id = BNG-T1xxx`, and `alert_id` is printed in the Stage 2 prompt (`Alert ID: ...`), so LLM-mode results on this set (including the 2026-12 ablation re-run) may have been influenced by it; raw Kibana attack alerts carry a UUID instead. The lab-collected dev data are raw Kibana alerts and are not affected. See `docs/decisions.md` ADR-013.
+
 **Timestamp:** 2026-10-17  
 **Evaluation Target:** Two-Stage LLM Triage Architecture vs. Rule-Based Heuristic Baseline  
 **Model Under Test:** Local `llama3:8b` via Ollama (`http://localhost:11434`)  

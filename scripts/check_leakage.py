@@ -21,7 +21,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 BAD = re.compile(
     r"atomic|AtomicRedTeam|\bART\b|benign|\btest\b|scanner|svc-security|victim|desktop-thonlnr|"
-    r"192\.168\.31\.130|:5601",
+    r"192\.168\.31\.130|:5601|"
+    # ATT&CK technique IDs (T1053, T1053.005, T1053_005_OnLogon); no trailing \b because a task
+    # name such as T1053_005_OnLogon continues with "_". The rule's threat block is in ALLOW_PATHS.
+    r"(?<![A-Za-z0-9])T1\d{3}(?:[._]\d{3})?",
     re.I,
 )
 BAD_KEYS = re.compile(r"workflow_|kibana\.alert\.reason|^reason$", re.I)
