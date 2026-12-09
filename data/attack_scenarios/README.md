@@ -24,3 +24,17 @@ Raw Kibana alerts exported from the lab (`scripts/export_alerts.py`, filter `sou
 | `attack_T1046_r03_rustscan_db.json`, `..._db_2.json` | r03 | RustScan, 1433 / 3306 alerts | **Escalate** |
 
 Run r04 (subnet scan) produced no alert and has no file here; see ADR-010.
+
+## Lab-collected T1053.005 (dev split, 2026-12-04 / 2026-12-09)
+
+Raw Kibana alerts exported from the lab (`scripts/export_alerts.py`, filter on lower-case `host.name`). Ground truth: `data/ground_truth_dev.jsonl`.
+Two detection rules were used (KQL, then EQL after 2026-12-04T08:34:15Z); each ground-truth row records which one in `detection_rule`.
+Details: `docs/decisions.md` ADR-012 (and ADR-009 for the collection rules).
+
+| File | Run | Task / action | Rule | Expected Verdict |
+|---|---|---|---|---|
+| `attack_T1053.005_r02b_schtasks_once_local.json` | r02b | `/sc ONCE`, task `spawn`, action `cmd.exe` | KQL `ecc7ff67` | **Escalate** |
+| `attack_T1053.005_r03_schtasks_startup.json`, `..._startup_2.json` | r03 | Atomic #1: `/sc onlogon` and `/sc onstart`, action `cmd.exe /c calc.exe` | EQL `b45f0907` | **Escalate** |
+| `attack_T1053.005_r07_schtasks_allowlisted_name_wrong_action.json` | r07 | Hard case: allowlisted name `NightlyBackup` + `DAILY`, action `C:\Users\Public\backup.ps1` (collected 2026-12-09) | EQL `b45f0907` | **Escalate** |
+
+Run r02 produced no telemetry (agent rejected with HTTP 401), see ADR-009. `attack_T1053.005_scheduled_task.json` (top table) is an older alert from 2026-07 and is not part of the dev split.

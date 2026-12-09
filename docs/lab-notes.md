@@ -2,6 +2,25 @@
 
 Practical lessons from running the collection lab (FLARE-VM victim, ELK + Fleet server). Newest first.
 
+## 2026-12-09 — T1053.005 r07 run
+
+### `labrun.ps1` on the VM was an old copy without `-Split`
+
+* **Symptom:** the copy of `labrun.ps1` on the FLARE-VM did not have the `-Split` parameter that the repository version (`scripts/labrun/labrun.ps1`) has.
+* **Fix:** copy the script from the repository to the VM, dot-source it again, then take a **new snapshot**.
+
+### Fleet check-in failed with a TCP timeout after `elastic-agent` on elk-siem restarted
+
+* **Symptom:** the agent on the victim could not check in with Fleet: TCP timeout to `192.168.75.11:8220`. It started after `elastic-agent` on elk-siem restarted (08:14:45Z). Afterwards ping, port 8220 and port 9200 on 192.168.75.11 were all reachable from the victim.
+* **Cause:** not established.
+* **Fix:** TODO — to be filled in by the lab operator: how the check-in was finally fixed.
+
+### "Không đọc được commit atomics" warning
+
+* **Symptom:** `labrun.ps1` prints the warning "Không đọc được commit atomics" (cannot read the atomics commit).
+* **Cause:** the atomics were installed from a zip archive, not a git clone, so the commit cannot be read.
+* **Effect:** `atomics_version` uses the fallback hash instead of a commit id.
+
 ## 2026-12-04 — T1053.005 pilot
 
 ### Fleet agent rejected after an ELK snapshot restore
