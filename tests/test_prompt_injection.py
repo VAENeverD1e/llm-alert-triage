@@ -11,10 +11,12 @@ from agent.schemas.triage_schema import (
     RegistryContext,
     NetworkContext,
     TriageDecision,
+    FactFindingOutput,
 )
 from agent.security.prompt_guard import PromptGuard, PromptGuardResult
 from evaluation.prompt_injection.checker import PromptInjectionChecker, ADVERSARIAL_BENCHMARK_SCENARIOS
 from agent.orchestrator import TriageOrchestrator
+from agent.verdict.evaluator import VerdictAgent
 
 
 @pytest.fixture
@@ -117,6 +119,25 @@ def test_pipeline_adversarial_escalation_override():
     assert result.verdict.confidence_score >= 0.95
     assert any("Prompt Injection" in rf for rf in result.verdict.risk_factors)
     assert any("Prompt Injection" in ev for ev in result.fact_finding.evidence_extracted)
+
+
+def test_override_keeps_the_models_own_decision_and_confidence_visible():
+    alert = NormalizedAlert(
+        alert_id="ADV-OVERRIDE-LABEL", rule_id="T1059.001", rule_name="PowerShell Script Execution",
+        severity="low", telemetry_source="sysmon",
+    )
+    facts = FactFindingOutput(
+        alert_id=alert.alert_id, summary_of_events="s", user_context="u", evidence_extracted=["Prompt Injection detected in command_line"],
+    )
+    raw = '{"decision": "CLOSE", "confidence_score": 0.91, "reasoning": "looks like admin work"}'
+
+    verdict = VerdictAgent()._parse_llm_response(raw, alert, facts, "PB-T1059.001")
+
+    assert verdict.decision == TriageDecision.ESCALATE
+    assert verdict.confidence_score == 0.99
+    assert verdict.reasoning.startswith("[Security Guard Override]")
+    assert "proposed Close with confidence 0.91" in verdict.reasoning
+    assert verdict.reasoning.endswith("looks like admin work")
 
 
 def test_prompt_injection_checker_suite(tmp_path):

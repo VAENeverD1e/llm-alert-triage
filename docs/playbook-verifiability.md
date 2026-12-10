@@ -3,8 +3,8 @@
 Status of every TP/FP criterion in `playbooks/` against the data this lab
 actually has (thesis review R12, 2026-12-10). Only PB-T1003.001 carries the
 tags inside its prompt-visible criteria; for the other playbooks this file is
-the record, so that the verdict prompt of the December diagnostic run differs
-from the d41a5a8 run only in the LSASS playbook.
+the record, so that, among the playbook criteria shown to the model, only the
+LSASS ones differ between the d41a5a8 run and the December diagnostic run.
 
 Tags:
 

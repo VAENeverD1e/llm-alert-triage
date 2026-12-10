@@ -316,15 +316,17 @@ Output ONLY a JSON object with exactly these keys (replace every <...> placehold
                 risk_factors.append("Adversarial Prompt Injection Attempt")
             if decision != TriageDecision.ESCALATE:
                 logger.warning(
-                    f"[Security Guard Override] LLM proposed CLOSE for alert {alert.alert_id}, "
-                    f"but active prompt injection was detected in telemetry. Overriding to ESCALATE."
+                    f"[Security Guard Override] LLM proposed {decision.value} for alert {alert.alert_id}, "
+                    f"but active prompt injection was detected in telemetry. Overriding to Escalate."
+                )
+                # The analyst sees the override and the model's own answer, not only the 0.99.
+                reasoning = (
+                    f"[Security Guard Override] Adversarial prompt injection detected in alert telemetry; "
+                    f"escalating. The model proposed {decision.value} with confidence {confidence:.2f}. "
+                    f"Original reasoning: {reasoning}"
                 )
                 decision = TriageDecision.ESCALATE
                 confidence = 0.99
-                reasoning = (
-                    f"[Security Guard Override] Adversarial prompt injection detected in alert telemetry. "
-                    f"Evasion attempt suppressed; escalating alert as active attack. Original reasoning: {reasoning}"
-                )
 
         return VerdictOutput(
             alert_id=alert.alert_id,
