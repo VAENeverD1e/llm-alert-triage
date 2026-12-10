@@ -47,7 +47,8 @@ ABLATION_CONFIG_IDS = [c["config_id"] for c in ABLATION_CONFIGS]
 
 # Settings that must match for a run to be resumed or for configurations to share one table.
 _RESUME_KEYS = ("mode", "model_name", "enable_enrichment", "include_severity", "sanitize_label_leakage",
-                "fact_finding_mode", "max_investigation_steps", "ground_truth_sha256", "split")
+                "fact_finding_mode", "max_investigation_steps", "ground_truth_sha256", "split", "seed_base",
+                "align_flat_fields")
 _SHARED_KEYS = ("model_name", "include_severity", "sanitize_label_leakage", "ground_truth_sha256", "split")
 SPLITS = ("dev", "holdout")
 
@@ -77,6 +78,86 @@ def _write_json_atomic(path: str, data: Dict[str, Any]) -> None:
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
     os.replace(tmp, path)
+
+
+# Name of the lab's detection rule per (technique, telemetry source), as the raw
+# Kibana attack alerts in data/ground_truth.jsonl carry it. A real rule stamps the
+# same name on every alert it raises, benign or not (ADR-015).
+_LAB_RULE_NAMES = {
+    ("T1003.001", "sysmon"): "LSASS Memory Access",
+    ("T1046", "suricata"): "Network Service Discovery (Suricata)",
+    ("T1053.005", "sysmon"): "Suspicious Scheduled Task Creation",
+    ("T1055.001", "sysmon"): "DLL Injection via CreateRemoteThread",
+    ("T1059.001", "sysmon"): "Encoded PowerShell Execution Detection",
+    ("T1071.001", "suricata"): "Malicious HTTP User Agent (C2 Beaconing)",
+    ("T1071.001", "sysmon"): "Suspicious Script-Based Outbound Network Connection",
+    ("T1547.001", "sysmon"): "Registry Run Key Persistence",
+}
+
+_FALLBACK_PREFIX = re.compile(r"^\[LLM fallback: (.*?)\] ", re.S)
+
+
+def _per_alert_decisions(results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The per-alert outcome of one run, small enough to keep for every run of a multi-run file."""
+    decisions = []
+    for r in results:
+        m = _FALLBACK_PREFIX.match(r.get("reasoning") or "")
+        decisions.append({
+            "alert_id": r.get("alert_id"),
+            "technique_id": r.get("technique_id"),
+            "scenario_type": r.get("scenario_type"),
+            "rule_would_fire": r.get("rule_would_fire", True),
+            "expected": r.get("expected"),
+            "actual": r.get("actual"),
+            "confidence": r.get("confidence"),
+            "verdict_source": r.get("verdict_source"),
+            "fallback_reason": m.group(1) if m else None,
+        })
+    return decisions
+
+
+def _run_provenance(model_name: str, ollama_base_url: Optional[str] = None) -> Dict[str, Any]:
+    """Commit, model digest, runtime version and hardware of the machine running the benchmark."""
+    import platform
+    import subprocess
+
+    def sh(*cmd: str) -> Optional[str]:
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+            return (out.stdout.strip() or None) if out.returncode == 0 else None
+        except Exception:
+            return None
+
+    prov: Dict[str, Any] = {
+        "git_commit": sh("git", "rev-parse", "HEAD"),
+        "git_dirty": bool(sh("git", "status", "--porcelain", "--untracked-files=no")),
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "cpu": platform.processor() or None,
+        "gpu": sh("nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"),
+        "ollama_version": None,
+        "model_digest": None,
+        "model_details": None,
+    }
+    if platform.system() == "Windows":
+        def cim(expr: str) -> Optional[str]:
+            return sh("powershell", "-NoProfile", "-Command", expr)
+        prov["cpu"] = cim("(Get-CimInstance Win32_Processor).Name") or prov["cpu"]
+        prov["gpu"] = prov["gpu"] or cim("(Get-CimInstance Win32_VideoController).Name -join '; '")
+        prov["ram_gb"] = cim("[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)")
+    if not ollama_base_url:
+        return prov
+    base = ollama_base_url.rstrip("/")
+    try:
+        import requests
+        prov["ollama_version"] = requests.get(f"{base}/api/version", timeout=5).json().get("version")
+        for m in requests.get(f"{base}/api/tags", timeout=5).json().get("models", []):
+            if m.get("name") == model_name or m.get("model") == model_name:
+                prov["model_digest"] = m.get("digest")
+                prov["model_details"] = m.get("details")
+    except Exception:
+        pass
+    return prov
 
 
 def _md_separator(n: int) -> str:
@@ -112,6 +193,8 @@ class ReplayHarness:
         results_dir: str = "evaluation/results",
         fact_finding_mode: str = "deterministic",
         max_investigation_steps: int = 5,
+        seed: Optional[int] = 42,
+        align_flat_fields: bool = False,
     ):
         if fact_finding_mode not in FACT_FINDING_MODES:
             raise ValueError(f"fact_finding_mode must be one of {FACT_FINDING_MODES}")
@@ -129,6 +212,7 @@ class ReplayHarness:
             )
         self.elastic_verify_ssl = elastic_verify_ssl
         self.sanitize_label_leakage = sanitize_label_leakage
+        self.align_flat_fields = align_flat_fields
         self.results_dir = results_dir
         os.makedirs(self.results_dir, exist_ok=True)
 
@@ -167,6 +251,7 @@ class ReplayHarness:
                 fact_finding_mode=fact_finding_mode,
                 max_investigation_steps=max_investigation_steps,
                 scanner_allowlist=self.allowlist_proxy,
+                seed=seed,
             )
 
     @property
@@ -186,6 +271,7 @@ class ReplayHarness:
         fact_finding_mode: str = "deterministic",
         max_investigation_steps: int = 5,
         scanner_allowlist: Optional[Any] = None,
+        seed: Optional[int] = 42,
     ) -> TriageOrchestrator:
         """Instantiates the appropriate orchestrator configuration for the chosen mode."""
         if mode not in ("heuristic", "llm_no_rag", "llm_rag"):
@@ -204,6 +290,7 @@ class ReplayHarness:
             max_investigation_steps=max_investigation_steps,
             scanner_allowlist=scanner_allowlist,
             load_scanner_allowlist=False,  # only the harness' proxied allowlist, never raw IPs
+            seed=seed,
         )
 
     @classmethod
@@ -220,6 +307,8 @@ class ReplayHarness:
         results_dir: str = "evaluation/results",
         fact_finding_mode: str = "deterministic",
         max_investigation_steps: int = 5,
+        seed: Optional[int] = 42,
+        align_flat_fields: bool = False,
     ) -> "ReplayHarness":
         """Factory helper to create a harness for a specific evaluation mode."""
         return cls(
@@ -233,7 +322,9 @@ class ReplayHarness:
             elastic_api_key=elastic_api_key,
             elastic_verify_ssl=elastic_verify_ssl,
             sanitize_label_leakage=sanitize_label_leakage,
-            results_dir=results_dir
+            results_dir=results_dir,
+            seed=seed,
+            align_flat_fields=align_flat_fields,
         )
 
     def run_ground_truth_eval(
@@ -294,7 +385,8 @@ class ReplayHarness:
 
                 identity: Dict[str, Dict[str, str]] = {}
                 if self.sanitize_label_leakage:
-                    alert_data, identity = self._sanitize_with_identity(alert_data)
+                    alert_data, identity = self._sanitize_with_identity(
+                        alert_data, align_flat_fields=self.align_flat_fields)
                 for proxy in (self.elastic_proxy, self.allowlist_proxy):
                     if proxy is not None:
                         proxy.set_identity(identity)
@@ -528,6 +620,17 @@ class ReplayHarness:
         identity["ips"] = {pseudo: real for real, pseudo in map_ip.mapping.items()}
         cls._scrub_free_text(src, identity)
         cls._scrub_technique_ids(src)
+        # Atomic Red Team names in paths, values and payloads mark the attack class (ADR-015).
+        for key in list(src):
+            if not any(keep in f".{key}" for keep in cls._TECHNIQUE_ID_KEEP_PATHS) and key != "kibana":
+                src[key] = cls._scrub_lab_artifacts(src[key])
+
+    _LAB_ARTIFACT_RE = re.compile(
+        r"Atomic[ _-]?Red[ _-]?Team|\batomics?\b|\bart-marker\b|(?-i:\bART\b)", re.IGNORECASE)
+
+    # Sysmon events that carry no command line and no parent process in the lab's raw
+    # alerts (ProcessAccess 10, NetworkConnect 3, RegistryEvent 13).
+    _NO_PROCESS_DETAIL_EVENTS = ("3", "10", "13")
 
     @classmethod
     def _scrub_technique_ids(cls, doc: Any, path: str = "") -> Any:
@@ -611,7 +714,7 @@ class ReplayHarness:
         return cls._sanitize_with_identity(alert_data)[0]
 
     @classmethod
-    def _sanitize_with_identity(cls, alert_data: Dict[str, Any]):
+    def _sanitize_with_identity(cls, alert_data: Dict[str, Any], align_flat_fields: bool = False):
         """
         Like _sanitize_benchmark_alert, but also returns the identity map
         {"hosts"|"users"|"ips": {pseudonym: real}} so enrichment can still
@@ -628,14 +731,31 @@ class ReplayHarness:
             cls._sanitize_raw_kibana_source(src, identity)
             return sanitized, identity
 
-        # Flat, pre-normalized alert
+        # Flat, pre-normalized alert. These are the hand-written benign samples of the
+        # legacy benchmark; the attacks are raw Kibana alerts. Remove what differs by
+        # construction rather than by behaviour (ADR-015): the "BNG-..." alert_id reaches
+        # the prompt, and the lab rule stamps the same rule name on both classes.
         sanitized.pop("reason", None)
+        import hashlib
+        for key in ("alert_id", "rule_uuid"):
+            if sanitized.get(key):
+                sanitized[key] = hashlib.sha256(str(sanitized[key]).encode("utf-8")).hexdigest()
+        lab_rule = _LAB_RULE_NAMES.get((sanitized.get("rule_id"), sanitized.get("telemetry_source")))
+        if lab_rule:
+            sanitized["rule_name"] = lab_rule
+        if sanitized.get("telemetry_source") == "suricata":
+            # Suricata alerts from the lab carry no host or user (only IPs).
+            sanitized.pop("host_name", None)
+            sanitized.pop("user_name", None)
+        if align_flat_fields:
+            cls._align_flat_fields(sanitized)
+        sanitized = cls._scrub_flat_lab_artifacts(sanitized)
         if sanitized.get("host_name"):
             identity["hosts"]["benchmark-host"] = sanitized["host_name"]
+            sanitized["host_name"] = "benchmark-host"
         if sanitized.get("user_name"):
             identity["users"]["benchmark-user"] = sanitized["user_name"]
-        sanitized["host_name"] = "benchmark-host"
-        sanitized["user_name"] = "benchmark-user"
+            sanitized["user_name"] = "benchmark-user"
         network = sanitized.get("network_context")
         if isinstance(network, dict):
             map_ip = cls._class_preserving_ip_mapper()
@@ -645,6 +765,50 @@ class ReplayHarness:
             network["suricata_category"] = None
             identity["ips"] = {pseudo: real for real, pseudo in map_ip.mapping.items()}
         return sanitized, identity
+
+    @classmethod
+    def _scrub_flat_lab_artifacts(cls, sanitized: Dict[str, Any]) -> Dict[str, Any]:
+        """Lab-artifact scrub for flat samples; rule_id and rule_name are the rule's and stay."""
+        for k in list(sanitized):
+            if k not in ("rule_id", "rule_name"):
+                sanitized[k] = cls._scrub_lab_artifacts(sanitized[k])
+        return sanitized
+
+    @classmethod
+    def _scrub_lab_artifacts(cls, doc: Any) -> Any:
+        if isinstance(doc, str):
+            return cls._LAB_ARTIFACT_RE.sub(cls._TECHNIQUE_ID_REPLACEMENT, doc)
+        if isinstance(doc, dict):
+            return {k: cls._scrub_lab_artifacts(v) for k, v in doc.items()}
+        if isinstance(doc, list):
+            return [cls._scrub_lab_artifacts(v) for v in doc]
+        return doc
+
+    @classmethod
+    def _align_flat_fields(cls, sanitized: Dict[str, Any]) -> None:
+        """
+        Give a hand-written sample only the fields the lab's raw alert of the same Sysmon
+        event carries (thesis review R8, format-confound test; ADR-015): events 3, 10 and 13
+        have no command line and no parent process.
+        """
+        if sanitized.get("telemetry_source") == "suricata":
+            # The lab's Suricata alerts say to_server/to_client; the samples say ingress/egress.
+            net = sanitized.get("network_context")
+            if isinstance(net, dict) and net.get("direction") in ("ingress", "egress"):
+                net["direction"] = "to_server"
+            return
+        if sanitized.get("telemetry_source") != "sysmon":
+            return
+        if str(sanitized.get("event_code")) not in cls._NO_PROCESS_DETAIL_EVENTS:
+            return
+        pc = sanitized.get("process_context")
+        if not isinstance(pc, dict):
+            return
+        proc = pc.get("process")
+        if isinstance(proc, dict):
+            proc["command_line"] = None
+            proc["args"] = []
+        pc["parent_process"] = None
 
     def _save_run_results(self, report: Dict[str, Any]) -> None:
         """Saves evaluation report to JSON and CSV summaries in results_dir."""
@@ -859,6 +1023,8 @@ class ReplayHarness:
         fresh: bool = False,
         config_meta: Optional[Dict[str, Any]] = None,
         split: Optional[str] = None,
+        seed_base: Optional[int] = None,
+        align_flat_fields: bool = False,
     ) -> Dict[str, Any]:
         """
         Executes K repeated benchmark evaluations for a single configuration,
@@ -867,6 +1033,11 @@ class ReplayHarness:
         Progress is saved after every run. ``resume`` continues an unfinished
         file (only if its settings match); ``fresh`` discards it. With neither,
         an unfinished file is never silently overwritten.
+
+        ``seed_base`` gives run i the sampling seed ``seed_base + i - 1``, so the
+        runs are distinct samples; without it every run uses the fixed seed 42
+        and the runs only show reproducibility. Every run keeps its per-alert
+        decisions, and the file records the commit, model digest, runtime and hardware.
         """
         out_path = output_path or os.path.join(
             results_dir,
@@ -883,8 +1054,11 @@ class ReplayHarness:
             "ground_truth_path": ground_truth_path,
             "ground_truth_sha256": _sha256_of(ground_truth_path),
             "split": split,
+            "seed_base": seed_base,
+            "align_flat_fields": align_flat_fields,
         }
         _guard_holdout(ground_truth_path, split)
+        provenance: Optional[Dict[str, Any]] = None
 
         completed: List[Dict[str, Any]] = []
         started_at = datetime.now(timezone.utc).isoformat()
@@ -901,6 +1075,7 @@ class ReplayHarness:
                     )
                 completed = list(previous.get("individual_runs") or [])
                 started_at = previous.get("started_at", started_at)
+                provenance = previous.get("provenance")
                 logger.info(f"Resuming {out_path}: {len(completed)} run(s) already done.")
             elif previous.get("status") == "in_progress":
                 raise RuntimeError(
@@ -934,6 +1109,7 @@ class ReplayHarness:
                 "label_leakage_sanitized": sanitize_label_leakage,
                 "seed": seed,
                 "settings": {**settings, "fact_finding_mode": fact_finding_mode},
+                "provenance": provenance,
                 "started_at": started_at,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "heuristic_fallbacks_total": sum(r["metrics"].get("heuristic_fallback_count", 0) for r in completed),
@@ -960,7 +1136,12 @@ class ReplayHarness:
                 results_dir=results_dir,
                 fact_finding_mode=fact_finding_mode,
                 max_investigation_steps=max_investigation_steps,
+                seed=42 if seed_base is None else seed_base + i - 1,
+                align_flat_fields=align_flat_fields,
             )
+            if provenance is None:
+                llm = getattr(harness.orchestrator, "ollama_client", None)
+                provenance = _run_provenance(model_name, getattr(llm, "base_url", None) if llm else None)
             report = harness.run_ground_truth_eval(ground_truth_path=ground_truth_path, save_results=False, split=split)
             effective_ff = report["fact_finding_mode"]
             seed = getattr(harness.orchestrator.ollama_client, "seed", None)
@@ -973,6 +1154,7 @@ class ReplayHarness:
                 "mismatches": report["mismatches"],
                 "metrics": report["metrics"],
                 "metrics_realistic_only": report["metrics_realistic_only"],
+                "decisions": _per_alert_decisions(report["results"]),
                 **{k: v for k, v in report.items() if k.startswith("agent_")},
             })
             m = report["metrics"]
@@ -1005,6 +1187,8 @@ class ReplayHarness:
         resume: bool = False,
         fresh: bool = False,
         split: Optional[str] = None,
+        seed_base: Optional[int] = None,
+        align_flat_fields: bool = False,
     ) -> Dict[str, Any]:
         """
         Runs the ablation matrix (all of ABLATION_CONFIGS, or only ``config_ids``),
@@ -1049,6 +1233,8 @@ class ReplayHarness:
                 fresh=fresh,
                 config_meta={"config_id": cid, "label": cfg["label"]},
                 split=split,
+                seed_base=seed_base,
+                align_flat_fields=align_flat_fields,
             )
 
         return cls.merge_ablation_results(results_dir)
@@ -1207,6 +1393,12 @@ def main():
                               help="Continue an unfinished multi-run/ablation file (settings must match)")
     resume_group.add_argument("--fresh", action="store_true",
                               help="Discard an unfinished multi-run/ablation file and start over")
+    parser.add_argument("--seed-base", type=int, default=None,
+                        help="Multi-run/ablation: run i uses seed SEED_BASE+i-1 (distinct samples). "
+                             "Default: every run uses seed 42, which only shows reproducibility.")
+    parser.add_argument("--align-benign-fields", action="store_true",
+                        help="Format-confound test (ADR-015): strip from hand-written samples the fields the "
+                             "lab's raw alert of the same Sysmon event does not carry")
     parser.add_argument("--merge", action="store_true",
                         help="Only rebuild ablation_study_summary.{md,json} from the finished ablation_<config>.json files")
     args = parser.parse_args()
@@ -1243,6 +1435,8 @@ def main():
             resume=args.resume,
             fresh=args.fresh,
             split=args.split,
+            seed_base=args.seed_base,
+            align_flat_fields=args.align_benign_fields,
         )
         print(f"\n[+] Ablation summary: {len(summary['suite_results'])} configuration(s) finished. "
               f"Missing: {summary['missing_configs'] or 'none'}.")
@@ -1259,6 +1453,8 @@ def main():
             resume=args.resume,
             fresh=args.fresh,
             split=args.split,
+            seed_base=args.seed_base,
+            align_flat_fields=args.align_benign_fields,
             **ff,
         )
     elif args.mode in ("compare", "all"):

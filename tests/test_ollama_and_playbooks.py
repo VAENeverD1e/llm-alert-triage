@@ -39,3 +39,30 @@ def test_playbook_retriever_loading():
     pb_by_rule = retriever.get_playbook("LSASS Memory Access")
     assert pb_by_rule is not None
     assert "T1003.001" in pb_by_rule
+
+
+def test_tp_and_fp_criteria_reach_the_verdict_prompt_in_full():
+    """The verdict prompt keeps only the first 1500 characters of a playbook's
+    "TP vs FP escalation criteria" section (agent/verdict/evaluator.py). Both
+    criteria lists must fit inside that cut, or the model never sees them."""
+    import glob
+    import re
+
+    for path in glob.glob("playbooks/PB-*.md"):
+        text = open(path, encoding="utf-8").read()
+        m = re.search(r"(## TP vs FP escalation criteria.*)", text, re.DOTALL)
+        assert m, path
+        section = m.group(1).split("## Containment")[0].strip()
+        sent = section[:1500]
+        fp_heading = re.search(r"\*\*Treat as FALSE POSITIVE[^*]*\*\*", section)
+        assert fp_heading, path
+        end_of_fp = section.find("**Escalate immediately", fp_heading.end())
+        assert 0 < end_of_fp <= len(sent), f"{path}: FP criteria cut off by the 1500-character prompt limit"
+
+
+def test_lsass_criteria_treat_memory_read_as_the_dumping_primitive():
+    text = open("playbooks/PB-T1003.001-lsass-dump.md", encoding="utf-8").read()
+    criteria = text.split("## TP vs FP escalation criteria")[1].split("## Containment")[0]
+    assert "PROCESS_VM_READ" in criteria
+    assert "read-only" not in criteria
+    assert "non-administrative" not in criteria

@@ -162,3 +162,52 @@ def test_heuristic_baseline_uses_enrichment():
     from evaluation.replay_harness import ABLATION_CONFIGS
     baseline = next(c for c in ABLATION_CONFIGS if c["config_id"] == "heuristic_baseline")
     assert baseline["enable_enrichment"] is True and baseline["mode"] == "heuristic"
+
+
+def test_every_run_keeps_its_per_alert_decisions_and_provenance(tmp_path, gt):
+    summary = _multi(gt, tmp_path / "ablation_x.json")
+    for run in summary["individual_runs"]:
+        assert [d["alert_id"] for d in run["decisions"]] == ["A", "B"]
+        assert {"expected", "actual", "confidence", "verdict_source", "fallback_reason",
+                "rule_would_fire"} <= set(run["decisions"][0])
+    assert summary["provenance"]["git_commit"]
+    assert "model_digest" in summary["provenance"]
+
+
+def test_seed_base_gives_each_run_its_own_seed(tmp_path, gt, monkeypatch):
+    seen = []
+    original = ReplayHarness.create_for_mode.__func__
+
+    def spy(cls, *args, **kwargs):
+        seen.append(kwargs.get("seed"))
+        return original(cls, *args, **kwargs)
+
+    monkeypatch.setattr(ReplayHarness, "create_for_mode", classmethod(spy))
+    summary = _multi(gt, tmp_path / "seeded.json", seed_base=100)
+    assert seen == [100, 101, 102]
+    assert summary["settings"]["seed_base"] == 100
+
+    seen.clear()
+    _multi(gt, tmp_path / "fixed.json")
+    assert seen == [42, 42, 42]
+
+
+def test_resume_refuses_a_different_seed_base(tmp_path, gt, monkeypatch):
+    out = tmp_path / "ablation_x.json"
+    _crash_on_call(monkeypatch, crash_at=2)
+    with pytest.raises(KeyboardInterrupt):
+        _multi(gt, out, seed_base=100)
+    monkeypatch.undo()
+    with pytest.raises(RuntimeError, match="seed_base"):
+        _multi(gt, out, resume=True, seed_base=200)
+
+
+def test_fallback_reason_is_taken_from_the_reasoning_prefix():
+    from evaluation.replay_harness import _per_alert_decisions
+    rows = _per_alert_decisions([
+        {"alert_id": "X", "reasoning": "[LLM fallback: LLM returned no usable JSON verdict] heuristic text",
+         "verdict_source": "heuristic_fallback"},
+        {"alert_id": "Y", "reasoning": "model reasoning", "verdict_source": "llm"},
+    ])
+    assert rows[0]["fallback_reason"] == "LLM returned no usable JSON verdict"
+    assert rows[1]["fallback_reason"] is None

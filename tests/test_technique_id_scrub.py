@@ -96,3 +96,37 @@ def test_scrub_keeps_rule_paths_and_uses_one_fixed_word():
     assert out["process"]["command_line"] == 'schtasks /create /tn "Job_OnLogon" /tr x.exe'
     assert out["process"]["args"] == ["C:\\atomics\\Job\\src\\Job.dll", "Job"]
     assert out["message"] == "Task Job and Job ... Job1 and AT1053 stay"
+
+
+def test_flat_samples_lose_construction_differences_that_reveal_the_label():
+    """ADR-015: the hand-written benign samples must not be recognisable by how they are built."""
+    import glob
+
+    for path in glob.glob("data/benign_scenarios/benign_*.json"):
+        raw = json.load(open(path, encoding="utf-8"))
+        if "_source" in raw or "kibana.alert.uuid" in raw:
+            continue
+        clean = ReplayHarness._sanitize_benchmark_alert(raw)
+        assert "BNG" not in clean["alert_id"], path
+        assert "bng" not in str(clean.get("rule_uuid", "")), path
+
+
+def test_atomic_red_team_names_are_scrubbed_from_raw_alerts():
+    import glob
+
+    for path in glob.glob("data/attack_scenarios/attack_*.json"):
+        raw = json.load(open(path, encoding="utf-8"))
+        clean = ReplayHarness._sanitize_benchmark_alert(raw)
+        src = clean.get("_source", clean)
+        seen = json.dumps({k: v for k, v in src.items() if not k.startswith("kibana")}).lower()
+        assert "atomic red team" not in seen and "atomicredteam" not in seen and "art-marker" not in seen, path
+
+
+def test_align_option_drops_fields_the_raw_alert_does_not_carry():
+    raw = json.load(open("data/benign_scenarios/benign_T1003.001_lsass_wmi.json", encoding="utf-8"))
+    plain, _ = ReplayHarness._sanitize_with_identity(raw)
+    aligned, _ = ReplayHarness._sanitize_with_identity(raw, align_flat_fields=True)
+    assert plain["process_context"]["process"]["command_line"]
+    assert aligned["process_context"]["process"]["command_line"] is None
+    assert aligned["process_context"]["parent_process"] is None
+    assert aligned["process_context"]["granted_access"] == "0x1410"
