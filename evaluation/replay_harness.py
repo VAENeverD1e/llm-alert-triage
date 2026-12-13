@@ -102,7 +102,11 @@ _FALLBACK_PREFIX = re.compile(r"^\[LLM fallback: (.*?)\] ", re.S)
 
 
 def _per_alert_decisions(results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """The per-alert outcome of one run, small enough to keep for every run of a multi-run file."""
+    """
+    The per-alert outcome of one run, kept for every run of a multi-run file:
+    the decision, the verdict's reasoning and risk factors, the Stage 1 evidence
+    the verdict stage received, and the agentic investigation trace (ADR-018).
+    """
     decisions = []
     for r in results:
         m = _FALLBACK_PREFIX.match(r.get("reasoning") or "")
@@ -116,6 +120,10 @@ def _per_alert_decisions(results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             "confidence": r.get("confidence"),
             "verdict_source": r.get("verdict_source"),
             "fallback_reason": m.group(1) if m else None,
+            "reasoning": r.get("reasoning"),
+            "risk_factors": r.get("risk_factors") or [],
+            "evidence_extracted": r.get("evidence_extracted") or [],
+            "investigation_trace": r.get("investigation_trace") or [],
         })
     return decisions
 
@@ -419,6 +427,8 @@ class ReplayHarness:
                     "reasoning": pipeline_res.verdict.reasoning,
                     "recommended_playbook": pipeline_res.verdict.recommended_playbook,
                     "risk_factors": pipeline_res.verdict.risk_factors or [],
+                    # What Stage 2 received from Stage 1 (pseudonymized, as in the prompt).
+                    "evidence_extracted": list(pipeline_res.fact_finding.evidence_extracted or []),
                     "verdict_source": pipeline_res.verdict.verdict_source,
                     # False = the benign sample matches an exclusion of the real Kibana rule,
                     # so it could never be produced as an alert in the lab.

@@ -211,3 +211,16 @@ def test_fallback_reason_is_taken_from_the_reasoning_prefix():
     ])
     assert rows[0]["fallback_reason"] == "LLM returned no usable JSON verdict"
     assert rows[1]["fallback_reason"] is None
+
+
+def test_per_alert_records_keep_reasoning_evidence_and_trace():
+    from evaluation.replay_harness import _per_alert_decisions
+    trace = [{"step": 1, "tool": "get_parent_process", "args": {}, "status": "ok", "result_count": 1}]
+    row = _per_alert_decisions([{
+        "alert_id": "X", "actual": "Close", "reasoning": "source is allowlisted", "risk_factors": ["r1"],
+        "evidence_extracted": ["Authorized-scanner check: ... All conditions met: no."],
+        "investigation_trace": trace, "verdict_source": "llm",
+    }])[0]
+    assert row["reasoning"] == "source is allowlisted" and row["risk_factors"] == ["r1"]
+    assert row["evidence_extracted"] == ["Authorized-scanner check: ... All conditions met: no."]
+    assert row["investigation_trace"] == trace

@@ -6,7 +6,8 @@ Usage:
 Reads <dir>/ablation/ablation_<config>.json. Per-run counts, strict metrics and
 the exact McNemar test against B0 (escalate every alert) need only the stored
 metrics, so they also work for older files; the per-alert sections need the
-`decisions` records written since ADR-015.
+`decisions` records written since ADR-015, and the error section needs the
+reasoning and evidence kept since ADR-018.
 """
 
 import json
@@ -157,6 +158,40 @@ def report(results_dir: Path) -> None:
             span = f" ({min(confs):.2f}-{max(confs):.2f})" if confs else ""
             cells.append("".join(f"{k}{v}" for k, v in sorted(counts.items())) + span)
         print(f"{aid} | " + " | ".join(cells))
+
+    explain_errors(configs)
+
+
+def _clip(text, n=600):
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= n else text[: n - 3] + "..."
+
+
+def explain_errors(configs: dict) -> None:
+    """For every wrong decision, the first run's reasoning, the evidence it was given and the trace."""
+    rows = []
+    for cid, data in configs.items():
+        seen = set()
+        for run in data["individual_runs"]:
+            for d in run.get("decisions") or []:
+                if d["actual"] == d["expected"] or d["alert_id"] in seen or "reasoning" not in d:
+                    continue
+                seen.add(d["alert_id"])
+                rows.append((cid, run["iteration"], d))
+    if not rows:
+        return
+    print("\n## Wrong decisions: reasoning, evidence and trace (first wrong run per alert)")
+    for cid, it, d in rows:
+        print(f"\n### {cid} | {d['alert_id']} | expected {d['expected']}, got {d['actual']} "
+              f"({d['confidence']}) in run {it}")
+        print(f"reasoning: {_clip(d.get('reasoning'))}")
+        if d.get("risk_factors"):
+            print(f"risk factors: {_clip('; '.join(d['risk_factors']), 300)}")
+        for line in d.get("evidence_extracted") or []:
+            print(f"  evidence: {_clip(line, 450)}")
+        for t in d.get("investigation_trace") or []:
+            print(f"  trace: step {t.get('step')} {t.get('tool')} {t.get('args')} -> {t.get('status')}"
+                  f"{' (' + str(t.get('result_count')) + ')' if t.get('result_count') is not None else ''}")
 
 
 if __name__ == "__main__":
