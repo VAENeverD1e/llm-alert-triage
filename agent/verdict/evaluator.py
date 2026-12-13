@@ -19,6 +19,17 @@ from agent.security.prompt_guard import PromptGuard, PromptGuardResult
 logger = logging.getLogger(__name__)
 
 
+
+# ADR-020. Restates how the playbook's lists combine ("TRUE POSITIVE if any of the following",
+# "FALSE POSITIVE if all of the following"); it names no technique, alert or answer.
+CRITERIA_RULE = (
+    "Apply the playbook's criteria exactly as they combine: the alert is a TRUE POSITIVE if ANY ONE "
+    "true-positive item holds, and a FALSE POSITIVE only if ALL items of one false-positive route hold. "
+    "When a Stage 1 check reports a condition as 'no' (for example 'All ... conditions met: no'), the "
+    "false-positive route it checks is NOT met: an allowlisted source, host or task name is not enough "
+    "on its own. If any true-positive item holds, the decision is ESCALATE."
+)
+
 class VerdictAgent:
     """
     Stage 2 Agent: Evaluates facts against playbooks to render a final triage verdict.
@@ -37,7 +48,10 @@ class VerdictAgent:
         temperature: float = 0.1,
         seed: Optional[int] = None,
         rule_baseline=None,
+        criteria_rule: bool = True,
     ):
+        # ADR-020: state in the instructions how the playbook's TP/FP lists combine.
+        self.criteria_rule = criteria_rule
         # B2 (agent.verdict.rule_baseline.RuleBaselineB2): when set, it replaces
         # the LLM and the heuristic, and no confidence policy applies.
         self.rule_baseline = rule_baseline
@@ -185,6 +199,16 @@ class VerdictAgent:
 
         severity_line = f"- Severity: {alert.severity} (Risk Score: {alert.risk_score})\n" if self.include_severity else ""
 
+        steps = ["Cross-reference the alert telemetry and investigation findings with the Playbook's TP vs FP criteria."]
+        if self.criteria_rule:
+            steps.append(CRITERIA_RULE)
+        steps += [
+            "Determine whether this alert should be ESCALATED or CLOSED.",
+            "Base every claim only on the data above. Do not invent threat intelligence, business hours, or context that is not present.",
+            "Provide your reasoning, your own confidence score (0.0 to 1.0), and the specific risk factors you observed.",
+        ]
+        instructions = "\n".join(f"{i}. {text}" for i, text in enumerate(steps, 1))
+
         user_prompt = f"""### INCIDENT RESPONSE PLAYBOOK GUIDANCE:
 {playbook_snippet}
 
@@ -218,10 +242,7 @@ class VerdictAgent:
 </untrusted_enrichment>
 
 ### TRIAGE INSTRUCTIONS:
-1. Cross-reference the alert telemetry and investigation findings with the Playbook's TP vs FP criteria.
-2. Determine whether this alert should be ESCALATED or CLOSED.
-3. Base every claim only on the data above. Do not invent threat intelligence, business hours, or context that is not present.
-4. Provide your reasoning, your own confidence score (0.0 to 1.0), and the specific risk factors you observed.
+{instructions}
 
 Output ONLY a JSON object with exactly these keys (replace every <...> placeholder with your own analysis):
 {{

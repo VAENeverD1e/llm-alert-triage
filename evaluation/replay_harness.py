@@ -46,13 +46,16 @@ ABLATION_CONFIGS: List[Dict[str, Any]] = [
     # evidence as full_pipeline. Optional so result folders from before ADR-016 still merge.
     {"config_id": "rule_baseline_b2", "label": "B2 Rule Baseline (Stage 1 Enrich)",
      "mode": "rule_b2", "enable_enrichment": True, "single_run": True, "optional": True},
+    # ADR-020: C3 with the Stage 2 prompt as it was before the criteria rule (the ablation of that rule).
+    {"config_id": "full_pipeline_no_rule", "label": "Full Pipeline, prompt without criteria rule",
+     "mode": "llm_rag", "enable_enrichment": True, "criteria_rule": False, "optional": True},
 ]
 ABLATION_CONFIG_IDS = [c["config_id"] for c in ABLATION_CONFIGS]
 
 # Settings that must match for a run to be resumed or for configurations to share one table.
 _RESUME_KEYS = ("mode", "model_name", "enable_enrichment", "include_severity", "sanitize_label_leakage",
                 "fact_finding_mode", "max_investigation_steps", "ground_truth_sha256", "split", "seed_base",
-                "align_flat_fields")
+                "align_flat_fields", "criteria_rule")
 _SHARED_KEYS = ("model_name", "include_severity", "sanitize_label_leakage", "ground_truth_sha256", "split")
 SPLITS = ("dev", "holdout")
 
@@ -1050,6 +1053,7 @@ class ReplayHarness:
         split: Optional[str] = None,
         seed_base: Optional[int] = None,
         align_flat_fields: bool = False,
+        criteria_rule: bool = True,
     ) -> Dict[str, Any]:
         """
         Executes K repeated benchmark evaluations for a single configuration,
@@ -1081,6 +1085,7 @@ class ReplayHarness:
             "split": split,
             "seed_base": seed_base,
             "align_flat_fields": align_flat_fields,
+            "criteria_rule": criteria_rule,
         }
         _guard_holdout(ground_truth_path, split)
         provenance: Optional[Dict[str, Any]] = None
@@ -1164,6 +1169,7 @@ class ReplayHarness:
                 seed=42 if seed_base is None else seed_base + i - 1,
                 align_flat_fields=align_flat_fields,
             )
+            harness.orchestrator.verdict_agent.criteria_rule = criteria_rule
             if provenance is None:
                 llm = getattr(harness.orchestrator, "ollama_client", None)
                 provenance = _run_provenance(model_name, getattr(llm, "base_url", None) if llm else None)
@@ -1260,6 +1266,7 @@ class ReplayHarness:
                 split=split,
                 seed_base=seed_base,
                 align_flat_fields=align_flat_fields,
+                criteria_rule=cfg.get("criteria_rule", True),
             )
 
         return cls.merge_ablation_results(results_dir)
