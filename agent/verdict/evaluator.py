@@ -36,7 +36,11 @@ class VerdictAgent:
         confidence_threshold_close: float = 0.85,
         temperature: float = 0.1,
         seed: Optional[int] = None,
+        rule_baseline=None,
     ):
+        # B2 (agent.verdict.rule_baseline.RuleBaselineB2): when set, it replaces
+        # the LLM and the heuristic, and no confidence policy applies.
+        self.rule_baseline = rule_baseline
         self.playbook_retriever = playbook_retriever
         self.ollama_client = ollama_client
         self.prompt_guard = prompt_guard or PromptGuard()
@@ -63,6 +67,9 @@ class VerdictAgent:
             )
             if evidence_msg not in facts.evidence_extracted:
                 facts.evidence_extracted.append(evidence_msg)
+
+        if self.rule_baseline is not None:
+            return self.rule_baseline.evaluate(effective_alert, facts)
 
         playbook_text = ""
         playbook_id = f"PB-{effective_alert.rule_id}" if effective_alert.rule_id else "PB-Default"

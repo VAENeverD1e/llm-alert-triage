@@ -33,6 +33,7 @@ class FactFindingAgent:
         include_severity: bool = False,
         prompt_guard: Optional[PromptGuard] = None,
         scanner_allowlist=None,
+        task_allowlist=None,
         **_ignored: Any,
     ):
         # NOTE: Stage 1 is deterministic Python (no LLM). The former unused
@@ -45,6 +46,8 @@ class FactFindingAgent:
         # integrations.scanner_allowlist.ScannerAllowlist (possibly behind the benchmark's
         # pseudonymizing proxy); checks T1046 scans against the playbook allowlist.
         self.scanner_allowlist = scanner_allowlist
+        # integrations.task_allowlist.TaskAllowlist: PB-T1053.005 Step 6 as facts (ADR-017).
+        self.task_allowlist = task_allowlist
         self.enrichment_injections: List[str] = []
         # Host name after enrichment, kept for the agentic investigator.
         self.last_resolved_host: Optional[str] = None
@@ -58,6 +61,7 @@ class FactFindingAgent:
         if self.include_severity:
             evidence.append(f"Severity: {alert.severity}")
         self.enrichment_injections = []
+        structured: Dict[str, Any] = {}
 
         if self.enable_enrichment:
             if alert.telemetry_source == "sysmon" and alert.process_context:
@@ -74,9 +78,15 @@ class FactFindingAgent:
                 evidence.append(note)
                 host_name = self._clean(host_name, "enrichment.host_name")
 
-            allowlist_note = self._check_scanner_allowlist(alert)
+            allowlist_note, allowlist_result = self._check_scanner_allowlist(alert)
             if allowlist_note:
                 evidence.append(allowlist_note)
+                structured["scanner_allowlist"] = allowlist_result
+            task_note, task_result = self._check_task_allowlist(alert)
+            if task_note:
+                evidence.append(task_note)
+                structured["task_allowlist"] = task_result
+            structured["parent_process"] = parent_process
 
             if self.enrichment_injections:
                 evidence.append(
@@ -109,6 +119,7 @@ class FactFindingAgent:
                 parent_process and parent_process.get("name") in ANOMALOUS_PARENTS
             ),
             evidence_extracted=evidence,
+            structured_findings=structured,
         )
 
     # ── Enrichment helpers ──────────────────────────────────────────────
@@ -122,17 +133,19 @@ class FactFindingAgent:
             self.enrichment_injections.extend(f"{label}:{h}" for h in hits)
         return clean
 
-    def _check_scanner_allowlist(self, alert: SecurityAlert) -> Optional[str]:
+    def _check_scanner_allowlist(self, alert: SecurityAlert) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
         """
         Playbook PB-T1046 Step 4 as facts: for a network-scan alert, report each
         allowlist condition separately. Only T1046 alerts, since the allowlist
         describes authorized scanning, not other network activity.
+        Returns (evidence note, structured result); the result is None when the
+        check could not run and {"error": ...} when it failed.
         """
         net = alert.network_context
         if not self.scanner_allowlist or not str(alert.rule_id or "").startswith("T1046"):
-            return None
+            return None, None
         if not net or not net.source_ip:
-            return "Authorized-scanner check (PB-T1046 allowlist): not possible, the alert carries no source IP."
+            return "Authorized-scanner check (PB-T1046 allowlist): not possible, the alert carries no source IP.", None
         from integrations.scanner_allowlist import format_allowlist_evidence
         try:
             result = self.scanner_allowlist.evaluate(
@@ -143,8 +156,24 @@ class FactFindingAgent:
             )
         except Exception as e:  # enrichment must never break the pipeline
             logger.warning(f"Scanner allowlist check failed: {e}")
-            return "Authorized-scanner check (PB-T1046 allowlist): check failed (no result, not 'unauthorized')."
-        return format_allowlist_evidence(result)
+            return ("Authorized-scanner check (PB-T1046 allowlist): check failed (no result, not 'unauthorized').",
+                    {"error": str(e)})
+        return format_allowlist_evidence(result), result
+
+    def _check_task_allowlist(self, alert: SecurityAlert) -> Tuple[Optional[str], Optional[Dict[str, Any]]]:
+        """
+        Playbook PB-T1053.005 Step 6 as facts: for a scheduled-task alert, report
+        whether the task name is allowlisted and whether action and schedule match
+        that row. The verdict prompt never contains the Step 6 table (ADR-017).
+        """
+        if not self.task_allowlist or not str(alert.rule_id or "").startswith("T1053.005"):
+            return None, None
+        from integrations.task_allowlist import format_task_allowlist_evidence, parse_schtasks
+        task = parse_schtasks(alert)
+        result = self.task_allowlist.evaluate(task["tn"], task["tr"], task["sc"])
+        if result.get("task_name"):
+            result["task_name"] = self._clean(result["task_name"], "enrichment.task_name")
+        return format_task_allowlist_evidence(result), result
 
     def _resolve_parent_process(self, alert: SecurityAlert) -> Tuple[Optional[Dict[str, Any]], str]:
         """

@@ -42,6 +42,10 @@ ABLATION_CONFIGS: List[Dict[str, Any]] = [
      "mode": "llm_rag", "enable_enrichment": True},
     {"config_id": "full_pipeline_agentic", "label": "Full Pipeline + Agentic Stage 1",
      "mode": "llm_rag", "enable_enrichment": True, "fact_finding_mode": "agentic", "optional": True},
+    # B2 (ADR-016, docs/baseline-b2.md): playbook rules on the same deterministic Stage 1
+    # evidence as full_pipeline. Optional so result folders from before ADR-016 still merge.
+    {"config_id": "rule_baseline_b2", "label": "B2 Rule Baseline (Stage 1 Enrich)",
+     "mode": "rule_b2", "enable_enrichment": True, "single_run": True, "optional": True},
 ]
 ABLATION_CONFIG_IDS = [c["config_id"] for c in ABLATION_CONFIGS]
 
@@ -163,12 +167,6 @@ def _run_provenance(model_name: str, ollama_base_url: Optional[str] = None) -> D
 def _md_separator(n: int) -> str:
     return "|" + "|".join(["---"] * n) + "|"
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv(override=True)
-except ImportError:
-    pass
-
 logger = logging.getLogger("ReplayHarness")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 
@@ -238,6 +236,11 @@ class ReplayHarness:
         self.allowlist_proxy: Optional[PseudonymizedElasticClient] = (
             PseudonymizedElasticClient(allowlist) if allowlist else None
         )
+        # B2 compares the alert's source IP with playbook host lists the same way.
+        self.inventory_proxy: Optional[PseudonymizedElasticClient] = None
+        if mode == "rule_b2":
+            from agent.verdict.rule_baseline import PlaybookInventory
+            self.inventory_proxy = PseudonymizedElasticClient(PlaybookInventory.from_playbooks("playbooks"))
 
         if orchestrator is not None:
             self.orchestrator = orchestrator
@@ -252,6 +255,7 @@ class ReplayHarness:
                 max_investigation_steps=max_investigation_steps,
                 scanner_allowlist=self.allowlist_proxy,
                 seed=seed,
+                rule_baseline_ip_lookup=self.inventory_proxy,
             )
 
     @property
@@ -272,16 +276,20 @@ class ReplayHarness:
         max_investigation_steps: int = 5,
         scanner_allowlist: Optional[Any] = None,
         seed: Optional[int] = 42,
+        rule_baseline_ip_lookup: Optional[Any] = None,
     ) -> TriageOrchestrator:
         """Instantiates the appropriate orchestrator configuration for the chosen mode."""
-        if mode not in ("heuristic", "llm_no_rag", "llm_rag"):
+        if mode not in ("heuristic", "llm_no_rag", "llm_rag", "rule_b2"):
             logger.warning(f"Unknown mode '{mode}'; defaulting to heuristic baseline.")
             mode = "heuristic"
-        if mode == "heuristic" and fact_finding_mode == "agentic":
-            logger.warning("Heuristic mode has no LLM, so agentic fact-finding cannot run; using deterministic.")
+        if mode in ("heuristic", "rule_b2") and fact_finding_mode == "agentic":
+            logger.warning(f"{mode} has no LLM, so agentic fact-finding cannot run; using deterministic.")
+            fact_finding_mode = "deterministic"
         return TriageOrchestrator.create_default(
-            use_ollama=mode != "heuristic",          # heuristic = pure rule baseline, no LLM
-            use_rag=mode != "llm_no_rag",            # llm_no_rag = LLM without playbook grounding
+            use_ollama=mode not in ("heuristic", "rule_b2"),  # heuristic / B2 = no LLM
+            use_rag=mode not in ("llm_no_rag", "rule_b2"),     # llm_no_rag = LLM without playbook grounding
+            use_rule_baseline_b2=mode == "rule_b2",
+            rule_baseline_ip_lookup=rule_baseline_ip_lookup,
             model_name=model_name,
             enable_enrichment=enable_enrichment,
             include_severity=include_severity,
@@ -387,7 +395,7 @@ class ReplayHarness:
                 if self.sanitize_label_leakage:
                     alert_data, identity = self._sanitize_with_identity(
                         alert_data, align_flat_fields=self.align_flat_fields)
-                for proxy in (self.elastic_proxy, self.allowlist_proxy):
+                for proxy in (self.elastic_proxy, self.allowlist_proxy, self.inventory_proxy):
                     if proxy is not None:
                         proxy.set_identity(identity)
                 pipeline_res = self.orchestrator.run_pipeline(alert_data)
@@ -1359,10 +1367,17 @@ class ReplayHarness:
 
 
 def main():
+    # .env (ELASTIC_URL, API key) is loaded only by the command-line entry point, never on
+    # import: importing the harness, e.g. from tests, must not point anything at the lab.
+    try:
+        from dotenv import load_dotenv
+        load_dotenv(override=True)
+    except ImportError:
+        pass
     parser = argparse.ArgumentParser(description="Replay Harness for LLM Alert Triage")
     parser.add_argument(
         "--mode",
-        choices=["heuristic", "llm_no_rag", "llm_rag", "compare", "all"],
+        choices=["heuristic", "llm_no_rag", "llm_rag", "rule_b2", "compare", "all"],
         default="heuristic",
         help="Execution mode (default: heuristic)"
     )

@@ -45,6 +45,8 @@ class TriageOrchestrator:
         max_investigation_steps: int = 5,
         seed: Optional[int] = None,
         scanner_allowlist: Optional[Any] = None,
+        rule_baseline: Optional[Any] = None,
+        task_allowlist: Optional[Any] = None,
     ):
         self.elastic_client = elastic_client
         self.playbook_retriever = playbook_retriever
@@ -58,6 +60,7 @@ class TriageOrchestrator:
             include_severity=include_severity,
             prompt_guard=self.prompt_guard,
             scanner_allowlist=scanner_allowlist,
+            task_allowlist=task_allowlist,
         )
         self.fact_finding_mode = "deterministic"
         if fact_finding_mode == "agentic":
@@ -86,6 +89,7 @@ class TriageOrchestrator:
             confidence_threshold_escalate=confidence_threshold_escalate,
             confidence_threshold_close=confidence_threshold_close,
             temperature=temperature,
+            rule_baseline=rule_baseline,
         )
         self.discord_forwarder = discord_forwarder
 
@@ -114,6 +118,9 @@ class TriageOrchestrator:
         max_investigation_steps: int = 5,
         scanner_allowlist: Optional[Any] = None,
         load_scanner_allowlist: bool = True,
+        use_rule_baseline_b2: bool = False,
+        rule_baseline_ip_lookup: Optional[Any] = None,
+        load_task_allowlist: bool = True,
     ) -> "TriageOrchestrator":
         """
         Factory method to instantiate a fully configured orchestrator with local RAG, Ollama client,
@@ -149,6 +156,17 @@ class TriageOrchestrator:
                 os.path.join(playbooks_dir, "PB-T1046-network-scan.md"), host_resolver=es_client
             )
 
+        task_allowlist = None
+        if load_task_allowlist and enable_enrichment:
+            from integrations.task_allowlist import TaskAllowlist
+            import os
+            task_allowlist = TaskAllowlist.from_playbook(os.path.join(playbooks_dir, "PB-T1053.005-scheduled-task.md"))
+
+        rule_baseline = None
+        if use_rule_baseline_b2:
+            from agent.verdict.rule_baseline import RuleBaselineB2
+            rule_baseline = RuleBaselineB2.from_playbooks(playbooks_dir, ip_lookup=rule_baseline_ip_lookup)
+
         forwarder = discord_forwarder
         if forwarder is None and discord_webhook_url:
             forwarder = DiscordForwarder(webhook_url=discord_webhook_url)
@@ -167,6 +185,8 @@ class TriageOrchestrator:
             max_investigation_steps=max_investigation_steps,
             seed=seed,
             scanner_allowlist=scanner_allowlist,
+            rule_baseline=rule_baseline,
+            task_allowlist=task_allowlist,
         )
 
     def run_pipeline(self, alert_data: Dict[str, Any]) -> TriagePipelineResult:

@@ -347,9 +347,13 @@ class FactFindingOutput(BaseModel):
     fact_finding_mode: Literal["deterministic", "agentic"] = "deterministic"
     # Agentic mode only: one entry per investigation step (tool, args, status).
     investigation_trace: List[Dict[str, Any]] = Field(default_factory=list)
+    # Deterministic Stage 1 results in structured form (parent process, T1046
+    # allowlist result) for the B2 rule baseline. Never rendered into a prompt:
+    # the LLM receives the same facts as text in evidence_extracted.
+    structured_findings: Dict[str, Any] = Field(default_factory=dict)
 
 
-VerdictSource = Literal["llm", "heuristic", "heuristic_fallback", "error_fallback"]
+VerdictSource = Literal["llm", "heuristic", "heuristic_fallback", "error_fallback", "rule_b2"]
 
 
 class VerdictOutput(BaseModel):
