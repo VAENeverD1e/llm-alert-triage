@@ -233,7 +233,14 @@ class ReplayHarness:
                 api_key=self.elastic_api_key or "",
                 verify_ssl=self.elastic_verify_ssl,
             )
-            self.elastic_proxy = PseudonymizedElasticClient(inner_elastic)
+            # Identities and lab artifacts that only the enrichment results contain get
+            # the same treatment as those in the alert (ADR-019).
+            self.elastic_proxy = PseudonymizedElasticClient(
+                inner_elastic,
+                register_unknown=True,
+                scrub=self._scrub_lab_artifacts,
+                keep_user=self._is_generic_account,
+            )
 
         # The T1046 allowlist is checked on real IPs (and the real hostname via the
         # unproxied client); the proxy translates the alert's pseudonymized IPs back.

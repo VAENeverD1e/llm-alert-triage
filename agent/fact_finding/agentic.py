@@ -53,13 +53,15 @@ SYSTEM_PROMPT = (
     "{\"reason\": \"<one short sentence>\", \"tool\": \"<tool name>\", \"args\": {<arguments>}}"
 )
 
-TOOL_DOCS = """- get_parent_process(entity_id?): the process that created a process. Default: the alert's process.
-- get_child_processes(entity_id?, window_minutes?): processes started by a process. Default: the alert's process.
-- get_network_connections(host_name?, entity_id?, window_minutes?): Sysmon network connections on a host, optionally for one process.
-- get_host_timeline(host_name?, window_minutes?): chronological Sysmon events on a host around the alert time (max window 30).
-- get_user_logons(user_name?, host_name?, window_minutes?): Windows logon events (4624/4625/4648) for a user.
-- resolve_host_from_ip(ip): find the host name that uses an IP address.
-- finish(): stop investigating."""
+TOOL_DOCS = {
+    "get_parent_process": "- get_parent_process(entity_id?): the process that created a process. Default: the alert's process.",
+    "get_child_processes": "- get_child_processes(entity_id?, window_minutes?): processes started by a process. Default: the alert's process.",
+    "get_network_connections": "- get_network_connections(host_name?, entity_id?, window_minutes?): Sysmon network connections on a host, optionally for one process.",
+    "get_host_timeline": "- get_host_timeline(host_name?, window_minutes?): chronological Sysmon events on a host around the alert time (max window 30).",
+    "get_user_logons": "- get_user_logons(user_name?, host_name?, window_minutes?): Windows logon events (4624/4625/4648) for a user.",
+    "resolve_host_from_ip": "- resolve_host_from_ip(ip): find the host name that uses an IP address.",
+}
+FINISH_DOC = "- finish(): stop investigating."
 
 
 class AgenticFactFindingAgent:
@@ -180,18 +182,40 @@ class _InvestigationRun:
                 self.stop_reason = "too many invalid actions"
                 return
 
+    def _available_tools(self) -> List[str]:
+        """Tools whose required inputs exist for this alert (ADR-019). A Suricata alert has
+        no process, so offering process tools only invites invalid calls."""
+        has_process = bool(self.alert_entity_id or self.alert_pid is not None or self.entity_ids)
+        available = []
+        if has_process:
+            available += ["get_parent_process"]
+            if self.hosts:
+                available += ["get_child_processes"]
+        if self.hosts:
+            available += ["get_network_connections", "get_host_timeline"]
+        if self.users:
+            available += ["get_user_logons"]
+        if self.ips:
+            available += ["resolve_host_from_ip"]
+        return available
+
     def _ask_llm(self, step: int) -> str:
-        known = {
-            "host_name": sorted(self.hosts),
-            "user_name": sorted(self.users),
-            "entity_id": {e: self.entity_names.get(e, "unknown process") for e in sorted(self.entity_ids)},
-            "ip": sorted(self.ips),
-        }
+        # Only values that exist are listed: an empty "entity_id": {} was copied back as an argument.
+        known: Dict[str, Any] = {}
+        if self.hosts:
+            known["host_name"] = sorted(self.hosts)
+        if self.users:
+            known["user_name"] = sorted(self.users)
+        if self.entity_ids:
+            known["entity_id"] = {e: self.entity_names.get(e, "unknown process") for e in sorted(self.entity_ids)}
+        if self.ips:
+            known["ip"] = sorted(self.ips)
+        tool_docs = "\n".join([TOOL_DOCS[t] for t in self._available_tools()] + [FINISH_DOC])
         history = "\n".join(self.history) if self.history else "(no tools called yet)"
         prompt = f"""### TOOLS
-{TOOL_DOCS}
+{tool_docs}
 
-### ALLOWED VALUES (window_minutes: integer 1-120, logons up to 1440)
+### ALLOWED VALUES (each argument takes ONE string from its list; window_minutes: integer 1-120, logons up to 1440)
 {json.dumps(known)}
 
 ### ALERT
@@ -281,7 +305,10 @@ Pick the single most useful next tool call, or "finish". Answer with the JSON ob
 
     def _pick(self, args: Dict[str, Any], name: str, allowed: Set[str], default: Optional[str]) -> Optional[str]:
         value = args.get(name)
-        if value in (None, ""):
+        # The model copies the ALLOWED VALUES shape: ["host"] for "host", {} or [] for "none".
+        if isinstance(value, list) and len(value) == 1:
+            value = value[0]
+        if value is None or (isinstance(value, (str, list, dict)) and not value):
             return default
         if not isinstance(value, str) or value not in allowed:
             raise _InvalidArgs(f"{name} must be one of {sorted(allowed) or '[] (none known)'}")
