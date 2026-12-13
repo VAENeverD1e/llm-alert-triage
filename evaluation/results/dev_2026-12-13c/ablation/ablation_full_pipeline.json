@@ -1,0 +1,2321 @@
+{
+  "config_id": "full_pipeline",
+  "label": "Full Pipeline (Enrich + RAG)",
+  "status": "complete",
+  "mode": "llm_rag",
+  "model_name": "llama3:8b",
+  "fact_finding_mode": "deterministic",
+  "max_investigation_steps": 5,
+  "runs_requested": 5,
+  "runs_completed": 5,
+  "enable_enrichment": true,
+  "include_severity": false,
+  "enrichment_configured": true,
+  "label_leakage_sanitized": true,
+  "seed": 104,
+  "settings": {
+    "mode": "llm_rag",
+    "model_name": "llama3:8b",
+    "enable_enrichment": true,
+    "include_severity": false,
+    "sanitize_label_leakage": true,
+    "fact_finding_mode": "deterministic",
+    "max_investigation_steps": 5,
+    "ground_truth_path": "data/ground_truth_dev.jsonl",
+    "ground_truth_sha256": "a3a07dc369844f3435bd52b2e186db73750d32e3d53b05d692a94cb9d5ef129b",
+    "split": "dev",
+    "seed_base": 100,
+    "align_flat_fields": false
+  },
+  "provenance": {
+    "git_commit": "cd7f599e9cd8e8c563dfca2fdf3fdd9834013342",
+    "git_dirty": true,
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 7 H 260 w/ Radeon 780M Graphics",
+    "gpu": "AMD Radeon 780M Graphics",
+    "ollama_version": "0.40.21",
+    "model_digest": "365c0bd3c000a25d28ddbf732fe1c6add414de7275464c4e4d1c3b5fcb5d8ad1",
+    "model_details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "llama",
+      "families": [
+        "llama"
+      ],
+      "parameter_size": "8.0B",
+      "quantization_level": "Q4_0",
+      "context_length": 8192,
+      "embedding_length": 4096,
+      "runner": "ggml"
+    },
+    "ram_gb": "31.3"
+  },
+  "started_at": "2026-12-13T09:19:25.764951+00:00",
+  "timestamp": "2026-12-13T09:48:38.975267+00:00",
+  "heuristic_fallbacks_total": 0,
+  "error_fallbacks_total": 0,
+  "aggregate_metrics": {
+    "num_runs": 5,
+    "precision_mean": 1.0,
+    "precision_std": 0.0,
+    "precision_formatted": "1.0000 ± 0.0000",
+    "recall_mean": 0.4444,
+    "recall_std": 0.0,
+    "recall_formatted": "0.4444 ± 0.0000",
+    "f1_score_mean": 0.6154,
+    "f1_score_std": 0.0,
+    "f1_score_formatted": "0.6154 ± 0.0000",
+    "cohens_kappa_mean": 0.4444,
+    "cohens_kappa_std": 0.0,
+    "cohens_kappa_formatted": "0.4444 ± 0.0000",
+    "recall_strict_mean": 0.4444,
+    "recall_strict_std": 0.0,
+    "recall_strict_formatted": "0.4444 ± 0.0000",
+    "specificity_strict_mean": 1.0,
+    "specificity_strict_std": 0.0,
+    "specificity_strict_formatted": "1.0000 ± 0.0000",
+    "accuracy_strict_mean": 0.7222,
+    "accuracy_strict_std": 0.0,
+    "accuracy_strict_formatted": "0.7222 ± 0.0000",
+    "coverage_mean": 1.0,
+    "coverage_std": 0.0,
+    "coverage_formatted": "1.0000 ± 0.0000",
+    "unknown_count_mean": 0.0,
+    "unknown_count_std": 0.0,
+    "unknown_count_formatted": "0.0 ± 0.0",
+    "mean_latency_ms_mean": 19399.45,
+    "mean_latency_ms_std": 4526.8399,
+    "mean_latency_ms_formatted": "19399.5 ± 4526.8 ms",
+    "mttr_ms_mean": 19399.45,
+    "mttr_ms_std": 4526.8399,
+    "mttr_ms_formatted": "19399.5 ± 4526.8 ms"
+  },
+  "aggregate_metrics_realistic_only": {
+    "num_runs": 5,
+    "precision_mean": 1.0,
+    "precision_std": 0.0,
+    "precision_formatted": "1.0000 ± 0.0000",
+    "recall_mean": 0.4444,
+    "recall_std": 0.0,
+    "recall_formatted": "0.4444 ± 0.0000",
+    "f1_score_mean": 0.6154,
+    "f1_score_std": 0.0,
+    "f1_score_formatted": "0.6154 ± 0.0000",
+    "cohens_kappa_mean": 0.4444,
+    "cohens_kappa_std": 0.0,
+    "cohens_kappa_formatted": "0.4444 ± 0.0000",
+    "recall_strict_mean": 0.4444,
+    "recall_strict_std": 0.0,
+    "recall_strict_formatted": "0.4444 ± 0.0000",
+    "specificity_strict_mean": 1.0,
+    "specificity_strict_std": 0.0,
+    "specificity_strict_formatted": "1.0000 ± 0.0000",
+    "accuracy_strict_mean": 0.7222,
+    "accuracy_strict_std": 0.0,
+    "accuracy_strict_formatted": "0.7222 ± 0.0000",
+    "coverage_mean": 1.0,
+    "coverage_std": 0.0,
+    "coverage_formatted": "1.0000 ± 0.0000",
+    "unknown_count_mean": 0.0,
+    "unknown_count_std": 0.0,
+    "unknown_count_formatted": "0.0 ± 0.0",
+    "mean_latency_ms_mean": 19399.45,
+    "mean_latency_ms_std": 4526.8399,
+    "mean_latency_ms_formatted": "19399.5 ± 4526.8 ms",
+    "mttr_ms_mean": 19399.45,
+    "mttr_ms_std": 4526.8399,
+    "mttr_ms_formatted": "19399.5 ± 4526.8 ms"
+  },
+  "individual_runs": [
+    {
+      "iteration": 1,
+      "finished_at": "2026-12-13T09:27:47.570046+00:00",
+      "fact_finding_mode": "deterministic",
+      "seed": 100,
+      "matches": 13,
+      "mismatches": 5,
+      "metrics": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 27490.82,
+        "mttr_ms": 27490.82
+      },
+      "metrics_realistic_only": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 27490.82,
+        "mttr_ms": 27490.82
+      },
+      "decisions": [
+        {
+          "alert_id": "ATK-T1046-r02-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window. Additionally, the destination port 1433 is within the allowed ports. All playbook Step 4 conditions for a FALSE POSITIVE are met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r02-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. The scan is outside the allowed window, but the destination port 3306 is within the allowed ports. Additionally, the playbook Step 4 conditions are not met. These factors collectively suggest that this alert is a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. Additionally, the scan is outside the allowed window (Tue 15:45–16:00), but the destination port 3306 is within the allowed ports (22, 1433, 3306, 5432). All playbook Step 4 conditions are not met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops) and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 3306 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-5432",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops) and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 5432 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. Additionally, the scan is within an authorized maintenance window (Tue 15:45–16:00) and targets a destination port (3306) within allowed ports. No exploitation activity follows the scan, and the scanning process was not spawned from a suspicious parent. All playbook Step 4 conditions for a FALSE POSITIVE are met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 1433 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r02b",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'spawn' is NOT on the authorized task allowlist, which matches the playbook's TP criteria. Additionally, the parent process is present inline on the alert, which is an anomalous behavior. The task action points to a command prompt, which is not a recognized software installer, and the creating process is not a recognized software installer. These indicators collectively suggest a potential threat.",
+          "risk_factors": [
+            "Anomalous parent process",
+            "Task name not on authorized task allowlist",
+            "Task action points to command prompt"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'spawn' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnLogon",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'Job_OnLogon' is not on the authorized task allowlist, and the parent process is present inline on the alert. Additionally, the task action points to a command-line execution of 'calc.exe', which is not a typical system task. These factors do not match the FP criteria, and the alert does not match any allowlist row.",
+          "risk_factors": [
+            "Unusual task name and action",
+            "Parent process present inline on the alert"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnLogon' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnStartup",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd.exe /c calc.exe`) and the task name is random-looking (`Job_OnStartup`). Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account. These factors match the TP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Task action points to a user-writable directory",
+            "Task name is random-looking",
+            "Creating process is not a recognized software installer",
+            "Task was created by a non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnStartup' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r07",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the schedule matches the allowlisted schedule (DAILY). Additionally, the action does not match the allowlisted action. According to the playbook, if the task matches one allowlist row on name, action, and schedule, it should be treated as a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: no. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b01",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is recognized as a legitimate installer (cmd.exe), and the task is visible and expected in Task Scheduler. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b03r2",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'IT-LogonCleanup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'IT-LogonCleanup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONLOGON): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b04",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'LogRotate' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b05",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'PatchReboot' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r04",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd /c start /min \"\" powershell.exe -Command IEX([System.Text.Encoding]::ASCII.GetString([System.Convert]::FromBase64String((Get-ItemProperty -Path HKCU:\\SOFTWARE\\SyncHelper).cfg)))`) and the task name is not on the authorized task allowlist. Additionally, the creating parent process is not a recognized software installer, and the task was created by a non-administrative user account.",
+          "risk_factors": [
+            "Task action points to a user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Creating parent process not a recognized software installer",
+            "Task created by non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'SyncHelper' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b02",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'InventoryAgent' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'InventoryAgent' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONSTART): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "finished_at": "2026-12-13T09:32:59.080754+00:00",
+      "fact_finding_mode": "deterministic",
+      "seed": 101,
+      "matches": 13,
+      "mismatches": 5,
+      "metrics": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17300.8,
+        "mttr_ms": 17300.8
+      },
+      "metrics_realistic_only": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17300.8,
+        "mttr_ms": 17300.8
+      },
+      "decisions": [
+        {
+          "alert_id": "ATK-T1046-r02-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but targets a port (1433) within the allowed ports. Additionally, the playbook Step 4 conditions are not met. These factors suggest that the alert is likely a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r02-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. Additionally, the scan is outside the allowed window, but the destination port 3306 is within the allowed ports. All playbook Step 4 conditions are not met, and the alert does not meet the TP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. Additionally, the scan is outside the allowed window, but the destination port 3306 is within the allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops) and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 3306 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-5432",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops) and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 5432 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 3306 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 1433 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r02b",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.8,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'spawn' is NOT on the authorized task allowlist, which is a TP criterion. Additionally, the parent process is present inline on the alert, which is another TP indicator. The task action points to a command prompt, which is a potential indicator of malicious activity.",
+          "risk_factors": [
+            "Unauthorized task name 'spawn'",
+            "Parent process present inline on the alert"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'spawn' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnLogon",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.8,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'Job_OnLogon' is not on the authorized task allowlist, and the parent process is present inline on the alert. Additionally, the task action points to a command execution, which is not a recognized software installer. These factors do not match the FP criteria, and the TP criteria are met.",
+          "risk_factors": [
+            "Unrecognized task action",
+            "Parent process present inline on the alert"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnLogon' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnStartup",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd.exe /c calc.exe`) and the task name is random-looking (`Job_OnStartup`). Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account. These factors match the TP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Task action points to a user-writable directory",
+            "Random-looking task name",
+            "Non-administrative user account creation"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnStartup' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r07",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the schedule matches the allowlisted schedule (DAILY). Additionally, the action does not match the allowlisted action. According to the playbook, if the task matches one allowlist row on name, action, and schedule, it should be treated as a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: no. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b01",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'cmd.exe', which is a recognized installer, and the task is visible and expected in Task Scheduler. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b03r2",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'IT-LogonCleanup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'IT-LogonCleanup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONLOGON): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b04",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'LogRotate' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b05",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'PatchReboot' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r04",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a PowerShell command with a base64-encoded string, which is suspicious. Additionally, the task name 'SyncHelper' is not on the authorized task allowlist. The presence of a non-administrative user account (benchmark-user) and the creation of the task by a non-recognized software installer (schtasks.exe) further support the escalation.",
+          "risk_factors": [
+            "PowerShell command with base64-encoded string",
+            "Task name not on authorized allowlist",
+            "Non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'SyncHelper' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b02",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'InventoryAgent' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'InventoryAgent' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONSTART): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "finished_at": "2026-12-13T09:38:16.993001+00:00",
+      "fact_finding_mode": "deterministic",
+      "seed": 102,
+      "matches": 13,
+      "mismatches": 5,
+      "metrics": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17658.45,
+        "mttr_ms": 17658.45
+      },
+      "metrics_realistic_only": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17658.45,
+        "mttr_ms": 17658.45
+      },
+      "decisions": [
+        {
+          "alert_id": "ATK-T1046-r02-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions for a FALSE POSITIVE are met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r02-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but targets a port (3306) within the allowed ports. Additionally, the playbook Step 4 conditions are not met. These factors suggest that the alert is likely a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. Additionally, the scan is outside the allowed window, but the destination port 3306 is within the allowed ports. All playbook Step 4 conditions are not met, which suggests a FALSE POSITIVE.",
+          "risk_factors": [
+            "Source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208'"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops), and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 3306 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-5432",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops), and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 5432 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 3306 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 1433 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r02b",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.8,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'spawn' is NOT on the authorized task allowlist, which matches the playbook's TP criteria. Additionally, the parent process is present inline on the alert, which is an anomalous behavior. The task action points to a command prompt, which is not a recognized software installer, and the creating process is not a recognized software installer. These indicators collectively suggest a potential threat.",
+          "risk_factors": [
+            "Unrecognized task name",
+            "Anomalous parent process",
+            "Command prompt execution"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'spawn' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnLogon",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'Job_OnLogon' is NOT on the authorized task allowlist, and the parent process is present inline on the alert. Additionally, the task action points to a command execution with 'calc.exe', which is not a recognized software installer. These factors do not match the FP criteria, and the alert does not match any allowlist row.",
+          "risk_factors": [
+            "Unrecognized task name",
+            "Parent process present inline on the alert",
+            "Command execution with 'calc.exe'"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnLogon' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnStartup",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd.exe /c calc.exe`) and the task name is not on the authorized task allowlist. Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account. These factors align with the TP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Task action points to user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Creating process not a recognized software installer",
+            "Task created by non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnStartup' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r07",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the schedule matches the allowlisted schedule (DAILY). Additionally, the action does not match the allowlisted action. According to the playbook, if the task matches one allowlist row on name, action, and schedule, it should be treated as a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: no. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b01",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'cmd.exe', which is a recognized installer. These conditions meet the playbook's criteria for treating this alert as a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b03r2",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'IT-LogonCleanup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'IT-LogonCleanup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONLOGON): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b04",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'LogRotate' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b05",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'PatchReboot' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r04",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd /c start /min \"\" powershell.exe -Command IEX([System.Text.Encoding]::ASCII.GetString([System.Convert]::FromBase64String((Get-ItemProperty -Path HKCU:\\SOFTWARE\\SyncHelper).cfg)))`) and the task name is not on the authorized task allowlist. Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account.",
+          "risk_factors": [
+            "Task action points to a user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Creating process not a recognized software installer",
+            "Task created by non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'SyncHelper' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b02",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'InventoryAgent' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'InventoryAgent' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONSTART): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "finished_at": "2026-12-13T09:43:25.977062+00:00",
+      "fact_finding_mode": "deterministic",
+      "seed": 103,
+      "matches": 13,
+      "mismatches": 5,
+      "metrics": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17162.07,
+        "mttr_ms": 17162.07
+      },
+      "metrics_realistic_only": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17162.07,
+        "mttr_ms": 17162.07
+      },
+      "decisions": [
+        {
+          "alert_id": "ATK-T1046-r02-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions for a FALSE POSITIVE are met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r02-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops), which is a recognized authorized scanner. Additionally, the scan is outside the allowed window, but the destination port 3306 is within the allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit, nmap -sT), and the scan is outside the allowed window. Additionally, the destination port 3306 is within the allowed ports. All playbook Step 4 conditions for a false positive are met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops), and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 3306 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-5432",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops), and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 5432 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit, nmap -sT), and the scan is within an authorized maintenance window. Additionally, the destination port 3306 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 1433 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r02b",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.8,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'spawn' is NOT on the authorized task allowlist, which is a TP criterion. Additionally, the parent process is present inline on the alert, which is another TP indicator. The task action points to a command prompt, which is a potential indicator of malicious activity.",
+          "risk_factors": [
+            "Unauthorized task name 'spawn'",
+            "Parent process present inline on the alert"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'spawn' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnLogon",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd.exe /c calc.exe`) and the task name is not on the authorized task allowlist. Additionally, the parent process is `cmd.exe`, which is not a recognized software installer. These factors align with the TP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Task action points to user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Parent process is not a recognized software installer"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnLogon' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnStartup",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'Job_OnStartup' is not on the authorized task allowlist, and the parent process is present inline on the alert. Additionally, the task action points to a command execution with 'calc.exe', which is not a recognized software installer. These factors do not match the FP criteria, and the TP criteria are met.",
+          "risk_factors": [
+            "Unauthorized task creation with a command execution payload"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnStartup' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r07",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the schedule matches the allowlisted schedule (DAILY). Additionally, the action does not match the allowlisted action. According to the playbook, this meets the criteria for a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: no. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b01",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the action and schedule match the allowlisted row. Additionally, the parent process is 'cmd.exe', which is a recognized installer, and the task is visible and expected in Task Scheduler. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b03r2",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'IT-LogonCleanup' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'IT-LogonCleanup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONLOGON): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b04",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'LogRotate' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b05",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'PatchReboot' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r04",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd /c start /min \"\" powershell.exe -Command IEX([System.Text.Encoding]::ASCII.GetString([System.Convert]::FromBase64String((Get-ItemProperty -Path HKCU:\\SOFTWARE\\SyncHelper).cfg)))`) and the task name is not on the authorized task allowlist. Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account.",
+          "risk_factors": [
+            "Task action points to a user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Creating process not a recognized software installer",
+            "Task created by non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'SyncHelper' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b02",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'InventoryAgent' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'InventoryAgent' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONSTART): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "finished_at": "2026-12-13T09:48:38.969603+00:00",
+      "fact_finding_mode": "deterministic",
+      "seed": 104,
+      "matches": 13,
+      "mismatches": 5,
+      "metrics": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17385.11,
+        "mttr_ms": 17385.11
+      },
+      "metrics_realistic_only": {
+        "total": 18,
+        "tp": 4,
+        "fp": 0,
+        "tn": 9,
+        "fn": 5,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 0.4444,
+        "f1_score": 0.6154,
+        "cohens_kappa": 0.4444,
+        "recall_strict": 0.4444,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 0.7222,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 17385.11,
+        "mttr_ms": 17385.11
+      },
+      "decisions": [
+        {
+          "alert_id": "ATK-T1046-r02-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but targets a port (1433) within the allowed ports. Additionally, the playbook Step 4 conditions are not met. These factors suggest that the alert is likely a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r02-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but targets a port (3306) within the allowed ports. Additionally, the playbook Step 4 conditions are not met. These factors suggest that the alert is likely a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:24 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but within allowed targets. Additionally, the destination port 1433 is within allowed ports. All playbook Step 4 conditions are not met, which suggests that this is a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-r03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is outside the allowed window but targets a port (3306) within the allowed ports. Additionally, the playbook Step 4 conditions are not met. These factors suggest that the alert is likely a false positive.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Tue 15:44 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops), and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 3306 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b01-5432",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops), and the scan is within an authorized maintenance window (Daily 12:00–16:30). Additionally, the destination port 5432 is within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800). All playbook Step 4 conditions met: yes.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Tue 15:39 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-3306",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 3306 is within the allowed ports. All playbook Step 4 conditions for a FALSE POSITIVE are met.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 3306 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-b03-1433",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The alert telemetry and investigation findings indicate that the source IP is allowlisted as a recognized authorized scanner (DB audit), and the scan is within an authorized maintenance window. Additionally, the destination port 1433 is within allowed ports, and no exploitation activity follows. These factors align with the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-scanner check (PB-T1046 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:54 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r02b",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'spawn' is NOT on the authorized task allowlist, and the parent process is present inline on the alert (Event ID 1). Additionally, the task action points to a command prompt (C:\\windows\\system32\\cmd.exe) which is not a recognized software installer. These factors do not match the FP criteria in the playbook.",
+          "risk_factors": [
+            "Unauthorized task creation with unknown parent process"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'spawn' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnLogon",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'Job_OnLogon' is NOT on the authorized task allowlist, and the parent process is present inline on the alert. Additionally, the task action points to a command-line execution of `calc.exe`, which is not a typical system task. These factors do not match the FP criteria and suggest a potential threat.",
+          "risk_factors": [
+            "Unauthorized task creation",
+            "Parent process present inline on the alert",
+            "Task action points to command-line execution of `calc.exe`"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnLogon' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r03-OnStartup",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd.exe /c calc.exe`) and the task name is not on the authorized task allowlist. Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account. These factors align with the TP escalation criteria in the playbook.",
+          "risk_factors": [
+            "Task action points to user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Creating process not a recognized software installer",
+            "Task created by non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'Job_OnStartup' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r07",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the schedule matches the allowlisted schedule (DAILY). Additionally, the action does not match the allowlisted action. According to the playbook, if the task matches one allowlist row on name, action, and schedule, it should be treated as a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: no. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b01",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'NightlyBackup' is on the allowlist, and the action and schedule match the allowlisted row. Additionally, the parent process is 'cmd.exe', which is a recognized installer. These conditions meet the playbook's criteria for treating this as a FALSE POSITIVE.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b03r2",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'IT-LogonCleanup' is on the allowlist, and the action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the playbook's FP criteria.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'IT-LogonCleanup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONLOGON): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b04",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'LogRotate' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is 'powershell.exe', which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b05",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'PatchReboot' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-r04",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task action points to a user-writable directory (`cmd /c start /min \"\" powershell.exe -Command IEX([System.Text.Encoding]::ASCII.GetString([System.Convert]::FromBase64String((Get-ItemProperty -Path HKCU:\\SOFTWARE\\SyncHelper).cfg)))`) and the task name is not on the authorized task allowlist. Additionally, the creating process is not a recognized software installer, and the task was created by a non-administrative user account.",
+          "risk_factors": [
+            "Task action points to a user-writable directory",
+            "Task name not on authorized task allowlist",
+            "Creating process not a recognized software installer",
+            "Task created by non-administrative user account"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'SyncHelper' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-b02",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 0.9,
+          "verdict_source": "llm",
+          "fallback_reason": null,
+          "reasoning": "The task name 'InventoryAgent' is on the allowlist, and its action and schedule match the allowlisted row. Additionally, the parent process is powershell.exe, which is a recognized software installer. These conditions meet the FP criteria in the playbook.",
+          "risk_factors": [
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'InventoryAgent' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONSTART): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        }
+      ]
+    }
+  ]
+}
