@@ -49,11 +49,13 @@ def test_rule_names_no_technique_alert_or_answer_label():
 def test_ablation_config_without_rule_and_suite_passes_it(monkeypatch, tmp_path):
     cfg = {c["config_id"]: c for c in ABLATION_CONFIGS}
     assert cfg["full_pipeline_no_rule"]["criteria_rule"] is False and cfg["full_pipeline_no_rule"]["optional"]
+    agentic = cfg["full_pipeline_agentic_no_rule"]
+    assert agentic["criteria_rule"] is False and agentic["fact_finding_mode"] == "agentic" and agentic["optional"]
     assert "criteria_rule" in replay_harness._RESUME_KEYS
 
     seen = {}
     monkeypatch.setattr(ReplayHarness, "run_multi_run_benchmark",
                         classmethod(lambda cls, **kw: seen.setdefault(kw["config_meta"]["config_id"], kw["criteria_rule"])))
     monkeypatch.setattr(ReplayHarness, "merge_ablation_results", classmethod(lambda cls, d: {}))
-    ReplayHarness.run_full_ablation_suite(config_ids=["full_pipeline", "full_pipeline_no_rule"], results_dir=str(tmp_path))
-    assert seen == {"full_pipeline": True, "full_pipeline_no_rule": False}
+    ReplayHarness.run_full_ablation_suite(config_ids=["full_pipeline", "full_pipeline_no_rule", "full_pipeline_agentic_no_rule"], results_dir=str(tmp_path))
+    assert seen == {"full_pipeline": True, "full_pipeline_no_rule": False, "full_pipeline_agentic_no_rule": False}

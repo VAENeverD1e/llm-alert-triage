@@ -49,6 +49,9 @@ ABLATION_CONFIGS: List[Dict[str, Any]] = [
     # ADR-020: C3 with the Stage 2 prompt as it was before the criteria rule (the ablation of that rule).
     {"config_id": "full_pipeline_no_rule", "label": "Full Pipeline, prompt without criteria rule",
      "mode": "llm_rag", "enable_enrichment": True, "criteria_rule": False, "optional": True},
+    {"config_id": "full_pipeline_agentic_no_rule", "label": "Full Pipeline + Agentic Stage 1, prompt without criteria rule",
+     "mode": "llm_rag", "enable_enrichment": True, "fact_finding_mode": "agentic", "criteria_rule": False,
+     "optional": True},
 ]
 ABLATION_CONFIG_IDS = [c["config_id"] for c in ABLATION_CONFIGS]
 

@@ -17,7 +17,8 @@ from math import comb
 from pathlib import Path
 
 CONFIG_ORDER = ["heuristic_baseline", "rule_baseline_b2", "llm_zero_shot", "llm_enrich_only", "llm_rag_only",
-                "full_pipeline_no_rule", "full_pipeline", "full_pipeline_agentic"]
+                "full_pipeline_no_rule", "full_pipeline", "full_pipeline_agentic_no_rule",
+                "full_pipeline_agentic"]
 SHORT = {"Escalate": "E", "Close": "C", "Unknown": "U"}
 
 
