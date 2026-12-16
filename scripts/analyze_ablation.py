@@ -22,6 +22,19 @@ CONFIG_ORDER = ["heuristic_baseline", "rule_baseline_b2", "llm_zero_shot", "llm_
 SHORT = {"Escalate": "E", "Close": "C", "Unknown": "U"}
 
 
+def class_sizes(run: dict) -> tuple:
+    """(attacks, benign) of a run: counted from the per-alert records, else
+    from the confusion counts when no alert is Unknown, else half and half
+    (older files from the balanced benchmark)."""
+    m, ds = run["metrics"], run.get("decisions") or []
+    if ds:
+        c = Counter(d["scenario_type"] for d in ds)
+        return c["attack"], c["benign"]
+    if not m.get("unknown_count"):
+        return m["tp"] + m["fn"], m["fp"] + m["tn"]
+    return m["total"] // 2, m["total"] - m["total"] // 2
+
+
 def mcnemar_vs_escalate_all(metrics: dict, n_attack: int) -> tuple:
     """(b, c, p): b = benign correctly closed, c = attacks not escalated.
 
@@ -99,14 +112,14 @@ def report(results_dir: Path) -> None:
         print("run seed | TP FP TN FN U | prec rec F1 kappa cov | rec_s spec_s acc_s | b c p | fb err | latency_s")
         for run in data["individual_runs"]:
             m = run["metrics"]
-            n_attack = m["total"] // 2  # balanced set
+            n_attack, _ = class_sizes(run)
             b, c, p = mcnemar_vs_escalate_all(m, n_attack)
             print(f"{run['iteration']} {run.get('seed')} | {m['tp']} {m['fp']} {m['tn']} {m['fn']} {m['unknown_count']} | "
                   f"{m['precision']:.3f} {m['recall']:.3f} {m['f1_score']:.3f} {m['cohens_kappa']:.3f} {m['coverage']:.3f} | "
                   f"{m['recall_strict']:.3f} {m['specificity_strict']:.3f} {m['accuracy_strict']:.3f} | "
                   f"{b} {c} {p:.3f} | {m['heuristic_fallback_count']} {m['error_fallback_count']} | "
                   f"{m['mean_latency_ms'] / 1000:.1f}")
-        print("realistic subset (13 alerts): run | TP FP TN FN U | prec rec F1 kappa")
+        print("realistic subset: run | TP FP TN FN U | prec rec F1 kappa")
         for run in data["individual_runs"]:
             m = run.get("metrics_realistic_only")
             if m:
@@ -114,8 +127,9 @@ def report(results_dir: Path) -> None:
                       f"{m['precision']:.3f} {m['recall']:.3f} {m['f1_score']:.3f} {m['cohens_kappa']:.3f}")
 
         first = data["individual_runs"][0]["metrics"]
-        rec_lo, rec_hi = clopper_pearson(first["tp"], first["total"] // 2)
-        fpr_lo, fpr_hi = clopper_pearson(first["fp"], first["total"] // 2)
+        n_attack, n_benign = class_sizes(data["individual_runs"][0])
+        rec_lo, rec_hi = clopper_pearson(first["tp"], n_attack)
+        fpr_lo, fpr_hi = clopper_pearson(first["fp"], n_benign)
         print(f"run 1 exact 95% CI: recall {rec_lo:.2f}-{rec_hi:.2f}, FPR {fpr_lo:.2f}-{fpr_hi:.2f}")
 
         runs = [r for r in data["individual_runs"] if r.get("decisions")]
