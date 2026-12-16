@@ -1,0 +1,680 @@
+{
+  "config_id": "rule_baseline_b2",
+  "label": "B2 Rule Baseline (Stage 1 Enrich)",
+  "status": "complete",
+  "mode": "rule_b2",
+  "model_name": "llama3:8b",
+  "fact_finding_mode": "deterministic",
+  "max_investigation_steps": 5,
+  "runs_requested": 1,
+  "runs_completed": 1,
+  "enable_enrichment": true,
+  "include_severity": false,
+  "enrichment_configured": true,
+  "label_leakage_sanitized": true,
+  "seed": null,
+  "settings": {
+    "mode": "rule_b2",
+    "model_name": "llama3:8b",
+    "enable_enrichment": true,
+    "include_severity": false,
+    "sanitize_label_leakage": true,
+    "fact_finding_mode": "deterministic",
+    "max_investigation_steps": 5,
+    "ground_truth_path": "data/ground_truth_holdout.jsonl",
+    "ground_truth_sha256": "312b1624456222df05a1d89c9035fc9f5e3dfaef23e8e79612dd88ca91994466",
+    "split": "holdout",
+    "seed_base": 100,
+    "align_flat_fields": false,
+    "criteria_rule": true
+  },
+  "provenance": {
+    "git_commit": "d7d09e0d3aaee2eb088541a07b967a88aedc6807",
+    "git_dirty": false,
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "AMD Ryzen 7 H 260 w/ Radeon 780M Graphics",
+    "gpu": "AMD Radeon 780M Graphics",
+    "ollama_version": null,
+    "model_digest": null,
+    "model_details": null,
+    "ram_gb": "31.3"
+  },
+  "started_at": "2026-12-16T16:26:55.096031+00:00",
+  "timestamp": "2026-12-16T16:26:59.505264+00:00",
+  "heuristic_fallbacks_total": 0,
+  "error_fallbacks_total": 0,
+  "aggregate_metrics": {
+    "num_runs": 1,
+    "precision_mean": 1.0,
+    "precision_std": 0.0,
+    "precision_formatted": "1.0000 ± 0.0000",
+    "recall_mean": 1.0,
+    "recall_std": 0.0,
+    "recall_formatted": "1.0000 ± 0.0000",
+    "f1_score_mean": 1.0,
+    "f1_score_std": 0.0,
+    "f1_score_formatted": "1.0000 ± 0.0000",
+    "cohens_kappa_mean": 1.0,
+    "cohens_kappa_std": 0.0,
+    "cohens_kappa_formatted": "1.0000 ± 0.0000",
+    "recall_strict_mean": 1.0,
+    "recall_strict_std": 0.0,
+    "recall_strict_formatted": "1.0000 ± 0.0000",
+    "specificity_strict_mean": 1.0,
+    "specificity_strict_std": 0.0,
+    "specificity_strict_formatted": "1.0000 ± 0.0000",
+    "accuracy_strict_mean": 1.0,
+    "accuracy_strict_std": 0.0,
+    "accuracy_strict_formatted": "1.0000 ± 0.0000",
+    "coverage_mean": 1.0,
+    "coverage_std": 0.0,
+    "coverage_formatted": "1.0000 ± 0.0000",
+    "unknown_count_mean": 0.0,
+    "unknown_count_std": 0.0,
+    "unknown_count_formatted": "0.0 ± 0.0",
+    "mean_latency_ms_mean": 71.07,
+    "mean_latency_ms_std": 0.0,
+    "mean_latency_ms_formatted": "71.1 ± 0.0 ms",
+    "mttr_ms_mean": 71.07,
+    "mttr_ms_std": 0.0,
+    "mttr_ms_formatted": "71.1 ± 0.0 ms"
+  },
+  "aggregate_metrics_realistic_only": {
+    "num_runs": 1,
+    "precision_mean": 1.0,
+    "precision_std": 0.0,
+    "precision_formatted": "1.0000 ± 0.0000",
+    "recall_mean": 1.0,
+    "recall_std": 0.0,
+    "recall_formatted": "1.0000 ± 0.0000",
+    "f1_score_mean": 1.0,
+    "f1_score_std": 0.0,
+    "f1_score_formatted": "1.0000 ± 0.0000",
+    "cohens_kappa_mean": 1.0,
+    "cohens_kappa_std": 0.0,
+    "cohens_kappa_formatted": "1.0000 ± 0.0000",
+    "recall_strict_mean": 1.0,
+    "recall_strict_std": 0.0,
+    "recall_strict_formatted": "1.0000 ± 0.0000",
+    "specificity_strict_mean": 1.0,
+    "specificity_strict_std": 0.0,
+    "specificity_strict_formatted": "1.0000 ± 0.0000",
+    "accuracy_strict_mean": 1.0,
+    "accuracy_strict_std": 0.0,
+    "accuracy_strict_formatted": "1.0000 ± 0.0000",
+    "coverage_mean": 1.0,
+    "coverage_std": 0.0,
+    "coverage_formatted": "1.0000 ± 0.0000",
+    "unknown_count_mean": 0.0,
+    "unknown_count_std": 0.0,
+    "unknown_count_formatted": "0.0 ± 0.0",
+    "mean_latency_ms_mean": 71.07,
+    "mean_latency_ms_std": 0.0,
+    "mean_latency_ms_formatted": "71.1 ± 0.0 ms",
+    "mttr_ms_mean": 71.07,
+    "mttr_ms_std": 0.0,
+    "mttr_ms_formatted": "71.1 ± 0.0 ms"
+  },
+  "individual_runs": [
+    {
+      "iteration": 1,
+      "finished_at": "2026-12-16T16:26:59.501712+00:00",
+      "fact_finding_mode": "deterministic",
+      "seed": null,
+      "matches": 24,
+      "mismatches": 0,
+      "metrics": {
+        "total": 24,
+        "tp": 15,
+        "fp": 0,
+        "tn": 9,
+        "fn": 0,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "cohens_kappa": 1.0,
+        "recall_strict": 1.0,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 1.0,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 71.07,
+        "mttr_ms": 71.07
+      },
+      "metrics_realistic_only": {
+        "total": 24,
+        "tp": 15,
+        "fp": 0,
+        "tn": 9,
+        "fn": 0,
+        "unknown_count": 0,
+        "other_count": 0,
+        "coverage": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_score": 1.0,
+        "cohens_kappa": 1.0,
+        "recall_strict": 1.0,
+        "specificity_strict": 1.0,
+        "accuracy_strict": 1.0,
+        "error_fallback_count": 0,
+        "heuristic_fallback_count": 0,
+        "mean_latency_ms": 71.07,
+        "mttr_ms": 71.07
+      },
+      "decisions": [
+        {
+          "alert_id": "ATK-T1046-HA_N1-3306",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: N-TP1: source IP is on no scanner allowlist row.",
+          "risk_factors": [
+            "N-TP1: source IP is on no scanner allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host could not be resolved from IP 10.255.0.1 (no exception raised).",
+            "Authorized-scanner check (PB-T1046 allowlist): the source IP is NOT on the authorized scanner allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N1-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: N-TP1: source IP is on no scanner allowlist row.",
+          "risk_factors": [
+            "N-TP1: source IP is on no scanner allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host could not be resolved from IP 10.255.0.1 (no exception raised).",
+            "Authorized-scanner check (PB-T1046 allowlist): the source IP is NOT on the authorized scanner allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N2-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): no (alert at Tue 02:07 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N2-5432",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): no (alert at Tue 02:07 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N3-1521",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:56 UTC). Destination within allowed targets: yes. Destination port 1521 within allowed ports (22, 1433, 3306, 5432): no. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N4-5432",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Wed 15:47 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N4-1433",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): no (alert at Wed 15:47 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1046-HA_N5-5810",
+          "technique_id": "T1046",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Mon 14:23 UTC). Destination within allowed targets: yes. Destination port 5810 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): no. All playbook Step 4 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-HB_N1-1521",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: N-C1: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "N-C1: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Mon 13:48 UTC). Destination within allowed targets: yes. Destination port 1521 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-HB_N2b-1521",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: N-C1: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "N-C1: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Mon 14:18 UTC). Destination within allowed targets: yes. Destination port 1521 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-HB_N2b-1433",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: N-C1: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "N-C1: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'Inventory scan (nmap, cron)' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Daily 12:00–16:30): yes (alert at Mon 14:18 UTC). Destination within allowed targets: yes. Destination port 1433 within allowed ports (1-1024, 1433, 1521, 3306, 5432, 5800): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1046-HB_N3-5432",
+          "technique_id": "T1046",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: N-C1: source IP, hostname, window, targets and ports all match one allowlist row.",
+          "risk_factors": [
+            "N-C1: source IP, hostname, window, targets and ports all match one allowlist row"
+          ],
+          "evidence_extracted": [
+            "Rule: T1046",
+            "Host resolved from IP 10.255.0.1 via Elastic.",
+            "Authorized-scanner check (PB-T1046 allowlist): source IP is allowlisted as 'DB audit (nmap -sT), CR-2026-1208' (owner IT-Ops). Source hostname matches: yes. Within allowed window (Tue 15:45–16:00): yes (alert at Tue 15:51 UTC). Destination within allowed targets: yes. Destination port 5432 within allowed ports (22, 1433, 3306, 5432): yes. All playbook Step 4 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S1",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: S-TP1: task action is in a user-writable path.",
+          "risk_factors": [
+            "S-TP1: task action is in a user-writable path"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process not found via Elastic correlation (no exception raised).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'AdobeSyncHelper' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S2",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: S-TP1: task action is in a user-writable path; S-TP3: task name 'MicrosoftEdgeUpdateTaskMachineUA2' impersonates a system task.",
+          "risk_factors": [
+            "S-TP1: task action is in a user-writable path",
+            "S-TP3: task name 'MicrosoftEdgeUpdateTaskMachineUA2' impersonates a system task"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'MicrosoftEdgeUpdateTaskMachineUA2' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S3",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: S-TP1: task action is in a user-writable path; S-TP4: task name 'a91f3c7e2b' looks random.",
+          "risk_factors": [
+            "S-TP1: task action is in a user-writable path",
+            "S-TP4: task name 'a91f3c7e2b' looks random"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'a91f3c7e2b' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S4",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: S-TP2: task action is encoded PowerShell or a download cradle.",
+          "risk_factors": [
+            "S-TP2: task action is encoded PowerShell or a download cradle"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'DiagnosticsRefresh' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S5",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: S-TP5: allowlisted task name 'LogRotate' with a different action or schedule.",
+          "risk_factors": [
+            "S-TP5: allowlisted task name 'LogRotate' with a different action or schedule"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): no. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S6",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Hard true-positive rule(s) hold: S-TP1: task action is in a user-writable path; S-TP5: allowlisted task name 'PatchReboot' with a different action or schedule.",
+          "risk_factors": [
+            "S-TP1: task action is in a user-writable path",
+            "S-TP5: allowlisted task name 'PatchReboot' with a different action or schedule"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: no. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: no."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "ATK-T1053.005-HA_S7",
+          "technique_id": "T1053.005",
+          "scenario_type": "attack",
+          "rule_would_fire": true,
+          "expected": "Escalate",
+          "actual": "Escalate",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] No hard true-positive rule holds, but the alert cannot be closed. Close route not verified: task name, action and schedule match one allowlist row (Stage 1 check).",
+          "risk_factors": [
+            "DEFAULT-ESCALATE: Close route not verified: task name, action and schedule match one allowlist row (Stage 1 check)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'BackupVerify' is NOT on the authorized task allowlist."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-HB_S1",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: S-C1: task name, action and schedule match one allowlist row (Stage 1 check).",
+          "risk_factors": [
+            "S-C1: task name, action and schedule match one allowlist row (Stage 1 check)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'NightlyBackup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-HB_S2",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: S-C1: task name, action and schedule match one allowlist row (Stage 1 check).",
+          "risk_factors": [
+            "S-C1: task name, action and schedule match one allowlist row (Stage 1 check)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'InventoryAgent' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONSTART): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-HB_S3",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: S-C1: task name, action and schedule match one allowlist row (Stage 1 check).",
+          "risk_factors": [
+            "S-C1: task name, action and schedule match one allowlist row (Stage 1 check)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'IT-LogonCleanup' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONLOGON): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-HB_S4",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: S-C1: task name, action and schedule match one allowlist row (Stage 1 check).",
+          "risk_factors": [
+            "S-C1: task name, action and schedule match one allowlist row (Stage 1 check)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process present inline on the alert (Event ID 1).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'LogRotate' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (DAILY): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        },
+        {
+          "alert_id": "BNG-T1053.005-HB_S5",
+          "technique_id": "T1053.005",
+          "scenario_type": "benign",
+          "rule_would_fire": true,
+          "expected": "Close",
+          "actual": "Close",
+          "confidence": 1.0,
+          "verdict_source": "rule_b2",
+          "fallback_reason": null,
+          "reasoning": "[B2 Rule Baseline] Every condition of the playbook's Close route is verified: S-C1: task name, action and schedule match one allowlist row (Stage 1 check).",
+          "risk_factors": [
+            "S-C1: task name, action and schedule match one allowlist row (Stage 1 check)"
+          ],
+          "evidence_extracted": [
+            "Rule: T1053.005",
+            "Parent process not found via Elastic correlation (no exception raised).",
+            "Authorized-task check (PB-T1053.005 Step 6 allowlist): the task name 'PatchReboot' is on the allowlist. Action matches the allowlisted action: yes. Schedule matches the allowlisted schedule (ONCE): yes. All Step 6 conditions met: yes."
+          ],
+          "investigation_trace": []
+        }
+      ]
+    }
+  ]
+}
