@@ -48,3 +48,6 @@ DATA_COLLECTION_PLAN.md
 # Local Claude Code config and skills (machine-specific)
 .claude/
 CLAUDE.md
+
+# Defense guide (local only)
+docs/huong-dan-bao-ve.*
